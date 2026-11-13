@@ -1,11 +1,19 @@
-import React from 'react';
+"use client"
 
-const SignInPage = () => {
-    return (
-        <div>
-            <h2>SIGN IN PAGE</h2>
-        </div>
-    );
-};
+import { AuthForm, AuthFormData } from "@/components/auth/auth-form"
+import { authClient } from "@/lib/auth-client"
 
-export default SignInPage;
+export default function SignInPage() {
+    const handleSignIn = async (data: AuthFormData) => {
+        const { data: SignInResponse, error } = await authClient.signIn.email({
+            email: data.email,
+            password: data.password,
+            rememberMe: true,
+            callbackURL: "/",
+        })
+
+        console.log("sign in response", SignInResponse, error)
+    }
+
+    return <AuthForm mode="signin" onSubmit={handleSignIn} />
+}
