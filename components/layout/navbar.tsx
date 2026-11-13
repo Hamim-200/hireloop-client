@@ -81,7 +81,7 @@ export function Navbar() {
                   className={cn(
                     "text-base leading-[1.8] text-[#ededef] transition-colors hover:text-white",
                     isActive(pathname, link.href) &&
-                    "font-bold underline underline-offset-4"
+                      "font-bold underline underline-offset-4"
                   )}
                 >
                   {link.label}
@@ -145,7 +145,7 @@ export function Navbar() {
                 className={cn(
                   "rounded-[8px] px-3 py-2 text-base leading-[1.8] text-[#ededef] transition-colors hover:bg-white/5 hover:text-white",
                   isActive(pathname, link.href) &&
-                  "font-bold underline underline-offset-4"
+                    "font-bold underline underline-offset-4"
                 )}
               >
                 {link.label}
