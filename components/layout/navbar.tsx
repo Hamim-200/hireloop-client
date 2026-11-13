@@ -1,19 +1,16 @@
+
 "use client"
 
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { useSession, signOut } from "@/lib/auth-client"
+import { Menu, X, LogOut } from "lucide-react"
 
 /**
  * Public navbar, built from the Hireloop Figma design.
- *
- * Design tokens taken from the file:
- * - Shell:  #1A1A1F pill, 8px radius, 1px white/7% border, subtle top highlight
- * - Links:  Geist 16px / 1.8 line-height in #EDEDEF; active = bold + underlined
- * - Accent: #5C53FE (primary button), #645BFF (sign-in text)
  */
 
 const NAV_LINKS = [
@@ -34,17 +31,25 @@ export function Navbar() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const mobileNavRef = useRef<HTMLDivElement>(null)
+  const { data: session } = useSession()
 
   // Close the menu when clicking anywhere outside of it
   useEffect(() => {
     if (!menuOpen) return
+
     function onPointerDown(event: PointerEvent) {
       if (!mobileNavRef.current?.contains(event.target as Node))
         setMenuOpen(false)
     }
+
     window.addEventListener("pointerdown", onPointerDown)
     return () => window.removeEventListener("pointerdown", onPointerDown)
   }, [menuOpen])
+
+  const handleSignOut = async () => {
+    await signOut()
+    setMenuOpen(false)
+  }
 
   return (
     <header className="sticky top-4 z-50 px-4 sm:px-6">
@@ -81,7 +86,7 @@ export function Navbar() {
                   className={cn(
                     "text-base leading-[1.8] text-[#ededef] transition-colors hover:text-white",
                     isActive(pathname, link.href) &&
-                      "font-bold underline underline-offset-4"
+                    "font-bold underline underline-offset-4"
                   )}
                 >
                   {link.label}
@@ -93,18 +98,38 @@ export function Navbar() {
           <span aria-hidden="true" className="h-px w-6 bg-[#a8a8a8]/40" />
 
           <div className="flex items-center gap-4">
-            <Link
-              href="/sign-in"
-              className="flex h-[38px] items-center rounded-[8px] px-4 font-[family-name:var(--font-inter)] text-lg leading-[1.45] font-semibold text-[#645bff] transition-colors hover:bg-white/5"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/sign-up"
-              className="flex h-[52px] items-center rounded-[8px] border border-[#090a15]/10 bg-[#5c53fe] px-4 font-[family-name:var(--font-instrument-sans)] text-lg leading-[1.45] font-medium text-[#ededef] shadow-[inset_0_3px_10px_rgba(255,255,255,0.2),0_2px_4px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#645bff]"
-            >
-              Get Started
-            </Link>
+            {session?.user ? (
+              <>
+                <span className="text-[#EDEDEF]">
+                  Welcome, {session.user.name}
+                </span>
+
+                  <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex h-9 items-center justify-center gap-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 text-sm font-medium text-red-400 transition-colors hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
+                >
+                  <LogOut className="size-4" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/sign-in"
+                  className="flex h-[38px] items-center rounded-[8px] px-4 font-[family-name:var(--font-inter)] text-lg leading-[1.45] font-semibold text-[#645bff] transition-colors hover:bg-white/5"
+                >
+                  Sign In
+                </Link>
+
+                <Link
+                  href="/sign-up"
+                  className="flex h-[52px] items-center rounded-[8px] border border-[#090a15]/10 bg-[#5c53fe] px-4 font-[family-name:var(--font-instrument-sans)] text-lg leading-[1.45] font-medium text-[#ededef] shadow-[inset_0_3px_10px_rgba(255,255,255,0.2),0_2px_4px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#645bff]"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
@@ -145,7 +170,7 @@ export function Navbar() {
                 className={cn(
                   "rounded-[8px] px-3 py-2 text-base leading-[1.8] text-[#ededef] transition-colors hover:bg-white/5 hover:text-white",
                   isActive(pathname, link.href) &&
-                    "font-bold underline underline-offset-4"
+                  "font-bold underline underline-offset-4"
                 )}
               >
                 {link.label}
@@ -154,20 +179,40 @@ export function Navbar() {
 
             <span aria-hidden="true" className="h-px w-full bg-[#a8a8a8]/40" />
 
-            <Link
-              href="/sign-in"
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center justify-center rounded-[8px] px-4 py-2 font-[family-name:var(--font-inter)] text-lg leading-[1.45] font-semibold text-[#645bff] transition-colors hover:bg-white/5"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/sign-up"
-              onClick={() => setMenuOpen(false)}
-              className="flex h-[52px] items-center justify-center rounded-[8px] border border-[#090a15]/10 bg-[#5c53fe] px-4 font-[family-name:var(--font-instrument-sans)] text-lg leading-[1.45] font-medium text-[#ededef] shadow-[inset_0_3px_10px_rgba(255,255,255,0.2),0_2px_4px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#645bff]"
-            >
-              Get Started
-            </Link>
+            {session?.user ? (
+              <>
+                <span className="text-[#EDEDEF]">
+                  Welcome, {session.user.name}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex h-9 items-center justify-center gap-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 text-sm font-medium text-red-400 transition-colors hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
+                >
+                  <LogOut className="size-4" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/sign-in"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-center rounded-[8px] px-4 py-2 font-[family-name:var(--font-inter)] text-lg leading-[1.45] font-semibold text-[#645bff] transition-colors hover:bg-white/5"
+                >
+                  Sign In
+                </Link>
+
+                <Link
+                  href="/sign-up"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex h-[52px] items-center justify-center rounded-[8px] border border-[#090a15]/10 bg-[#5c53fe] px-4 font-[family-name:var(--font-instrument-sans)] text-lg leading-[1.45] font-medium text-[#ededef] shadow-[inset_0_3px_10px_rgba(255,255,255,0.2),0_2px_4px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#645bff]"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </nav>
