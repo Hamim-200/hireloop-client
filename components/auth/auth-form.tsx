@@ -51,10 +51,10 @@ const ROLES: {
   label: string
   icon: React.ComponentType<{ className?: string }>
 }[] = [
-    { value: "seeker", label: "Job Seeker", icon: Users },
-    { value: "recruiter", label: "Recruiter", icon: User },
-    { value: "admin", label: "Admin", icon: Shield },
-  ]
+  { value: "seeker", label: "Job Seeker", icon: Users },
+  { value: "recruiter", label: "Recruiter", icon: User },
+  { value: "admin", label: "Admin", icon: Shield },
+]
 
 const rolePillClass =
   "flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 text-sm tracking-[-0.0125rem] transition-colors has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#5C53FE]/60"
@@ -83,8 +83,8 @@ export function AuthForm({
 
   const setField =
     (field: keyof AuthFormData) =>
-      (event: React.ChangeEvent<HTMLInputElement>) =>
-        setValues((prev) => ({ ...prev, [field]: event.target.value }))
+    (event: React.ChangeEvent<HTMLInputElement>) =>
+      setValues((prev) => ({ ...prev, [field]: event.target.value }))
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()

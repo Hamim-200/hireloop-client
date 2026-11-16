@@ -1,4 +1,3 @@
-
 "use client"
 
 import Image from "next/image"
@@ -90,7 +89,7 @@ export function Navbar() {
                   className={cn(
                     "text-base leading-[1.8] text-[#ededef] transition-colors hover:text-white",
                     isActive(pathname, link.href) &&
-                    "font-bold underline underline-offset-4"
+                      "font-bold underline underline-offset-4"
                   )}
                 >
                   {link.label}
@@ -108,7 +107,7 @@ export function Navbar() {
                   Welcome, {session.user.name}
                 </span>
 
-                  <button
+                <button
                   type="button"
                   onClick={handleSignOut}
                   className="flex h-9 items-center justify-center gap-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 text-sm font-medium text-red-400 transition-colors hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
@@ -174,7 +173,7 @@ export function Navbar() {
                 className={cn(
                   "rounded-[8px] px-3 py-2 text-base leading-[1.8] text-[#ededef] transition-colors hover:bg-white/5 hover:text-white",
                   isActive(pathname, link.href) &&
-                  "font-bold underline underline-offset-4"
+                    "font-bold underline underline-offset-4"
                 )}
               >
                 {link.label}

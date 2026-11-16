@@ -1,18 +1,22 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "../components/DashboardSidebar"
 import { Toaster } from "@/components/ui/toast"
+import { headers } from "next/headers"
+import { auth } from "@/lib/auth"
 
-const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
-    return (
-        <SidebarProvider>
-            <DashboardSidebar></DashboardSidebar>
-            <main className="min-w-0 flex-1">
-                <SidebarTrigger />
-                {children}
-            </main>
-             <Toaster />
-        </SidebarProvider>
-    )
-};
+const DashboardLayout = async ({ children }: { children: React.ReactNode }) => {
+  const session = await auth.api.getSession({ headers: await headers() })
 
-export default DashboardLayout;
+  return (
+    <SidebarProvider>
+      <DashboardSidebar session={session} />
+      <main className="min-w-0 flex-1">
+        <SidebarTrigger />
+        {children}
+      </main>
+      <Toaster />
+    </SidebarProvider>
+  )
+}
+
+export default DashboardLayout

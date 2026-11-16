@@ -1,11 +1,13 @@
-import React from 'react';
+import { requireRole } from "@/lib/dashboard"
 
-const AdminDashboardPpage = () => {
-    return (
-        <div>
-            <h2>Admin Dashboard</h2>
-        </div>
-    );
-};
+const AdminDashboardPage = async () => {
+  await requireRole("admin")
 
-export default AdminDashboardPpage;
+  return (
+    <div>
+      <h2>Admin Dashboard</h2>
+    </div>
+  )
+}
+
+export default AdminDashboardPage
