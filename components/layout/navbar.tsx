@@ -46,6 +46,10 @@ export function Navbar() {
     return () => window.removeEventListener("pointerdown", onPointerDown)
   }, [menuOpen])
 
+  // The dashboard has its own sidebar chrome — the public navbar stays out of it.
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/"))
+    return null
+
   const handleSignOut = async () => {
     await signOut()
     setMenuOpen(false)
