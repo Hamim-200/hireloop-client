@@ -2,27 +2,27 @@ import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
 
-// Shared shell for the sign-in / sign-up pages: dark canvas with the brand
-// purple glow behind a centered auth card. Pages inside this group render the
-// card contents only.
+// Shared shell for the sign-in / sign-up pages: near-black canvas with a
+// faint brand glow behind a centered auth card. Pages inside this group
+// render the card contents only.
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="relative min-h-svh overflow-hidden bg-[#010103] text-white">
-      {/* Ambient purple glow behind the card */}
+    <div className="relative min-h-svh overflow-hidden bg-[#0A0A0B] text-white">
+      {/* Faint ambient glow behind the card */}
       <div
         aria-hidden
-        className="absolute top-1/2 left-1/2 h-[560px] w-[min(980px,150vw)] max-w-none -translate-x-1/2 -translate-y-1/2 [background:radial-gradient(closest-side,rgba(92,83,254,0.38)_0%,rgba(92,83,254,0.16)_48%,transparent_78%)]"
+        className="absolute top-1/3 left-1/2 h-[480px] w-[min(760px,120vw)] max-w-none -translate-x-1/2 rounded-full bg-[#5C53FE]/10 blur-[140px]"
       />
 
-      <div className="relative z-10 mx-auto flex min-h-svh w-full max-w-lg flex-col items-center px-4 py-6 sm:px-6">
+      <div className="relative z-10 mx-auto flex min-h-svh w-full max-w-lg flex-col items-center px-4 py-8 sm:px-6">
         <Link href="/" aria-label="HireLoop home" className="block shrink-0">
           <Image
             src="/logo.png"
             alt="HireLoop"
-            width={160}
-            height={44}
+            width={840}
+            height={270}
             priority
-            className="h-11 w-auto"
+            className="h-8 w-auto"
           />
         </Link>
 

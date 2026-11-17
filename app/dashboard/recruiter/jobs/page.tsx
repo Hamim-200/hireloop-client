@@ -51,10 +51,10 @@ const statusStyles: Record<JobStatus, string> = {
   expired: "border-white/10 bg-white/5 text-white/50",
 }
 const typePillClass =
-  "inline-flex items-center whitespace-nowrap rounded-lg border border-white/10 bg-[#1A1A1F] px-2.5 py-0.5 text-xs capitalize text-white/80"
+  "inline-flex items-center whitespace-nowrap rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-xs capitalize text-white/80"
 
 const iconButtonClass =
-  "flex size-8 items-center justify-center rounded-md border border-white/10 bg-[#1A1A1F] text-white/60 transition-colors hover:border-white/25 hover:text-white"
+  "flex size-8 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/60 transition-colors hover:border-white/20 hover:text-white"
 
 // Responsive column visibility — shared by <th> and <td> so they always agree.
 const cellVis = {
@@ -96,7 +96,7 @@ export default async function RecruiterJobsPage() {
         </div>
         <Link
           href="/dashboard/recruiter/jobs/new"
-          className={cn(buttonVariants(), "bg-[#5C53FE] hover:bg-[#7B74FF]")}
+          className={cn(buttonVariants(), "bg-[#5C53FE] hover:bg-[#6D64FF]")}
         >
           <Plus aria-hidden />
           New Job Post
@@ -104,7 +104,7 @@ export default async function RecruiterJobsPage() {
       </header>
 
       {/* Postings table — columns collapse away on smaller screens instead of scrolling */}
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#101010]/95 shadow-[inset_0_3px_10px_rgba(255,255,255,0.04)]">
+      <section className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
         {jobs.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <p className="font-heading text-lg font-semibold text-white">
@@ -118,7 +118,7 @@ export default async function RecruiterJobsPage() {
               href="/dashboard/recruiter/jobs/new"
               className={cn(
                 buttonVariants(),
-                "mt-2 bg-[#5C53FE] hover:bg-[#7B74FF]"
+                "mt-2 bg-[#5C53FE] hover:bg-[#6D64FF]"
               )}
             >
               <Plus aria-hidden />

@@ -42,8 +42,8 @@ const COPY = {
 } as const
 
 const inputClass =
-  "h-12 w-full rounded-lg border border-white/10 bg-[#1A1A1F] pl-10 pr-3 text-base tracking-[-0.0125rem] text-[#EDEDEF] shadow-[inset_0_3px_10px_rgba(255,255,255,0.04)] outline-none transition-colors placeholder:text-white/60 focus:border-[#5C53FE]/60 focus:ring-2 focus:ring-[#5C53FE]/30 aria-invalid:border-destructive/60"
-const labelClass = "mb-2 block text-left text-sm text-[#EDEDEF]/80"
+  "h-11 w-full rounded-lg border border-white/10 bg-white/[0.04] pl-10 pr-3 text-sm text-white outline-none transition-colors placeholder:text-white/40 focus:border-[#5C53FE]/60 focus:ring-2 focus:ring-[#5C53FE]/25 aria-invalid:border-destructive/60"
+const labelClass = "mb-1.5 block text-left text-sm text-white/60"
 
 // Sign-up role picker — values match better-auth's `role` field in lib/auth.ts.
 const ROLES: {
@@ -57,7 +57,7 @@ const ROLES: {
 ]
 
 const rolePillClass =
-  "flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 text-sm tracking-[-0.0125rem] transition-colors has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#5C53FE]/60"
+  "flex h-full w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 text-sm transition-colors has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#5C53FE]/40"
 
 export function AuthForm({
   mode,
@@ -100,12 +100,12 @@ export function AuthForm({
   }
 
   return (
-    <div className="w-full rounded-2xl border border-white/10 bg-[#101010]/95 p-8 shadow-[inset_0_3px_10px_rgba(255,255,255,0.06)]">
+    <div className="w-full rounded-xl border border-white/10 bg-white/[0.03] p-8">
       <div className="mb-8 flex flex-col gap-2 text-center">
-        <h1 className="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-white">
+        <h1 className="font-heading text-2xl leading-tight font-bold tracking-[-0.02em] text-white">
           {copy.title}
         </h1>
-        <p className="text-base leading-[1.6] text-white/70">{copy.subtitle}</p>
+        <p className="text-sm text-white/60">{copy.subtitle}</p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -122,8 +122,8 @@ export function AuthForm({
                     className={cn(
                       rolePillClass,
                       selected
-                        ? "border-[#5C53FE] bg-[#5C53FE]/15 text-white"
-                        : "border-white/10 bg-[#1A1A1F] text-white/70 hover:border-white/25 hover:text-white"
+                        ? "border-[#5C53FE]/70 bg-[#5C53FE]/10 text-white"
+                        : "border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white"
                     )}
                   >
                     <input
@@ -153,7 +153,7 @@ export function AuthForm({
             <div className="relative">
               <User
                 aria-hidden
-                className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-white/50"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/40"
               />
               <input
                 id="name"
@@ -244,7 +244,7 @@ export function AuthForm({
 
         <button
           type="submit"
-          className="mt-1 h-[52px] w-full rounded-[8px] bg-[#5C53FE] text-lg font-medium text-[#EDEDEF] shadow-[inset_0_3px_10px_rgba(255,255,255,0.2)] transition-colors hover:bg-[#7B74FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40"
+          className="mt-1 h-11 w-full rounded-lg bg-[#5C53FE] text-sm font-medium text-white transition-colors hover:bg-[#6D64FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5C53FE]/50"
         >
           {copy.submitLabel}
         </button>
@@ -259,11 +259,11 @@ export function AuthForm({
         ) : null}
       </form>
 
-      <p className="mt-8 text-center text-base text-white/70">
+      <p className="mt-8 text-center text-sm text-white/60">
         {copy.footer}{" "}
         <Link
           href={copy.footerLinkHref}
-          className="font-semibold text-[#8B85FF] transition-colors hover:text-white"
+          className="font-medium text-[#8B85FF] transition-colors hover:text-white"
         >
           {copy.footerLinkLabel}
         </Link>

@@ -1,26 +1,17 @@
-import {
-  Geist,
-  Geist_Mono,
-  Inter,
-  Instrument_Sans,
-  Manrope,
-  Space_Mono,
-  Plus_Jakarta_Sans,
-  Inter_Tight,
-} from "next/font/google"
+import { Geist, Geist_Mono, Manrope, Space_Mono } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Navbar } from "@/components/layout/navbar"
 import { cn } from "@/lib/utils"
 
+// Minimal type system: Geist for body text, Manrope for headings
+// (--font-heading) and Space Mono for badges (--font-badge).
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
-
-const instrumentSans = Instrument_Sans({
+const fontMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-instrument-sans",
+  variable: "--font-mono",
 })
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" })
@@ -29,21 +20,6 @@ const spaceMono = Space_Mono({
   subsets: ["latin"],
   weight: ["400"],
   variable: "--font-space-mono",
-})
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta-sans",
-})
-
-const interTight = Inter_Tight({
-  subsets: ["latin"],
-  variable: "--font-inter-tight",
-})
-
-const fontMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
 })
 
 export default function RootLayout({
@@ -60,15 +36,11 @@ export default function RootLayout({
         fontMono.variable,
         "font-sans",
         geist.variable,
-        inter.variable,
-        instrumentSans.variable,
         manrope.variable,
-        spaceMono.variable,
-        plusJakartaSans.variable,
-        interTight.variable
+        spaceMono.variable
       )}
     >
-      <body className="bg-[#010102]">
+      <body className="bg-[#0A0A0B]">
         <ThemeProvider>
           <Navbar />
           {children}

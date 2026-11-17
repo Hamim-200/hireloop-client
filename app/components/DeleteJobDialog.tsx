@@ -43,7 +43,7 @@ export function DeleteJobDialog({ job }: { job: JobRow }) {
           <Button
             variant="destructive"
             aria-label={`Delete ${job.title}`}
-            className="flex size-8 items-center justify-center rounded-md border border-white/10 bg-[#1A1A1F] text-white/60 transition-colors hover:border-white/25 hover:text-white"
+            className="flex size-8 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/60 transition-colors hover:border-white/20 hover:text-white"
           >
             <Trash2Icon className="size-4" />
           </Button>

@@ -9,7 +9,8 @@ import { useSession, signOut } from "@/lib/auth-client"
 import { Menu, X, LogOut } from "lucide-react"
 
 /**
- * Public navbar, built from the Hireloop Figma design.
+ * Public navbar — minimal sticky bar: hairline border, blurred canvas,
+ * quiet links and one accent button.
  */
 
 const NAV_LINKS = [
@@ -18,9 +19,16 @@ const NAV_LINKS = [
   { label: "Pricing", href: "/pricing" },
 ] as const
 
-// Shared shell styles for the desktop pill, the mobile toggle and the panel
-const SHELL =
-  "border border-white/[0.07] bg-[#1a1a1f] shadow-[0_1px_2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.04)]"
+const linkClass =
+  "text-sm text-white/60 transition-colors hover:text-white aria-[current=page]:text-white"
+
+// Role → dashboard home. Recruiter maps to the intentionally misspelled
+// folder (`recrutier`) — see AGENTS.md.
+const DASHBOARD_HREFS: Record<string, string> = {
+  seeker: "/dashboard/seeker",
+  recruiter: "/dashboard/recrutier",
+  admin: "/dashboard/admin",
+}
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
@@ -31,6 +39,11 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const mobileNavRef = useRef<HTMLDivElement>(null)
   const { data: session } = useSession()
+
+  // Where "Dashboard" should send the signed-in user, based on their role.
+  const dashboardHref = session?.user
+    ? (DASHBOARD_HREFS[session.user.role as string] ?? "/dashboard/seeker")
+    : null
 
   // Close the menu when clicking anywhere outside of it
   useEffect(() => {
@@ -55,10 +68,10 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-4 z-50 px-4 sm:px-6">
+    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#0A0A0B]/80 backdrop-blur-md">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-7xl items-center justify-between gap-4"
+        className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
       >
         <Link href="/" aria-label="Hireloop — home" className="shrink-0">
           <Image
@@ -67,18 +80,13 @@ export function Navbar() {
             width={840}
             height={270}
             priority
-            className="h-11 w-auto"
+            className="h-8 w-auto"
           />
         </Link>
 
-        {/* Desktop: pill with links, divider and auth actions */}
-        <div
-          className={cn(
-            "hidden h-[68px] items-center gap-6 rounded-[8px] px-6 lg:flex",
-            SHELL
-          )}
-        >
-          <ul className="flex items-center gap-5">
+        {/* Desktop links + auth actions */}
+        <div className="hidden items-center gap-8 lg:flex">
+          <ul className="flex items-center gap-6">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
@@ -86,11 +94,7 @@ export function Navbar() {
                   aria-current={
                     isActive(pathname, link.href) ? "page" : undefined
                   }
-                  className={cn(
-                    "text-base leading-[1.8] text-[#ededef] transition-colors hover:text-white",
-                    isActive(pathname, link.href) &&
-                      "font-bold underline underline-offset-4"
-                  )}
+                  className={linkClass}
                 >
                   {link.label}
                 </Link>
@@ -98,19 +102,25 @@ export function Navbar() {
             ))}
           </ul>
 
-          <span aria-hidden="true" className="h-px w-6 bg-[#a8a8a8]/40" />
-
-          <div className="flex items-center gap-4">
-            {session?.user ? (
+          <div className="flex items-center gap-3">
+            {session?.user && dashboardHref ? (
               <>
-                <span className="text-[#EDEDEF]">
-                  Welcome, {session.user.name}
+                <Link
+                  href={dashboardHref}
+                  aria-current={
+                    isActive(pathname, dashboardHref) ? "page" : undefined
+                  }
+                  className={linkClass}
+                >
+                  Dashboard
+                </Link>
+                <span className="max-w-40 truncate text-sm text-white/60">
+                  {session.user.name}
                 </span>
-
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="flex h-9 items-center justify-center gap-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 text-sm font-medium text-red-400 transition-colors hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
+                  className="flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white"
                 >
                   <LogOut className="size-4" />
                   Sign Out
@@ -120,14 +130,13 @@ export function Navbar() {
               <>
                 <Link
                   href="/sign-in"
-                  className="flex h-[38px] items-center rounded-[8px] px-4 font-[family-name:var(--font-inter)] text-lg leading-[1.45] font-semibold text-[#645bff] transition-colors hover:bg-white/5"
+                  className="flex h-9 items-center rounded-lg px-3 text-sm text-white/60 transition-colors hover:text-white"
                 >
                   Sign In
                 </Link>
-
                 <Link
                   href="/sign-up"
-                  className="flex h-[52px] items-center rounded-[8px] border border-[#090a15]/10 bg-[#5c53fe] px-4 font-[family-name:var(--font-instrument-sans)] text-lg leading-[1.45] font-medium text-[#ededef] shadow-[inset_0_3px_10px_rgba(255,255,255,0.2),0_2px_4px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#645bff]"
+                  className="flex h-9 items-center rounded-lg bg-[#5C53FE] px-4 text-sm font-medium text-white transition-colors hover:bg-[#6D64FF]"
                 >
                   Get Started
                 </Link>
@@ -136,7 +145,7 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Mobile: pill with a menu toggle plus a dropdown panel */}
+        {/* Mobile: menu toggle plus a dropdown panel */}
         <div ref={mobileNavRef} className="relative lg:hidden">
           <button
             type="button"
@@ -144,19 +153,15 @@ export function Navbar() {
             aria-controls="mobile-nav"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             onClick={() => setMenuOpen((open) => !open)}
-            className={cn(
-              "flex size-[52px] items-center justify-center rounded-[8px] text-[#ededef] transition-colors hover:text-white",
-              SHELL
-            )}
+            className="flex size-10 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/5 hover:text-white"
           >
-            {menuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
 
           <div
             id="mobile-nav"
             className={cn(
-              "absolute top-[76px] right-0 flex w-72 flex-col gap-2 rounded-[12px] p-4 transition-all duration-200",
-              SHELL,
+              "absolute top-12 right-0 flex w-64 flex-col gap-1 rounded-xl border border-white/10 bg-[#101012] p-2 shadow-xl transition-all duration-200",
               menuOpen
                 ? "visible translate-y-0 opacity-100"
                 : "invisible -translate-y-2 opacity-0"
@@ -170,28 +175,33 @@ export function Navbar() {
                 aria-current={
                   isActive(pathname, link.href) ? "page" : undefined
                 }
-                className={cn(
-                  "rounded-[8px] px-3 py-2 text-base leading-[1.8] text-[#ededef] transition-colors hover:bg-white/5 hover:text-white",
-                  isActive(pathname, link.href) &&
-                    "font-bold underline underline-offset-4"
-                )}
+                className="rounded-lg px-3 py-2 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white aria-[current=page]:text-white"
               >
                 {link.label}
               </Link>
             ))}
 
-            <span aria-hidden="true" className="h-px w-full bg-[#a8a8a8]/40" />
+            <div className="my-1 h-px bg-white/10" />
 
-            {session?.user ? (
+            {session?.user && dashboardHref ? (
               <>
-                <span className="text-[#EDEDEF]">
-                  Welcome, {session.user.name}
+                <Link
+                  href={dashboardHref}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={
+                    isActive(pathname, dashboardHref) ? "page" : undefined
+                  }
+                  className="rounded-lg px-3 py-2 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white aria-[current=page]:text-white"
+                >
+                  Dashboard
+                </Link>
+                <span className="truncate px-3 py-2 text-sm text-white/60">
+                  {session.user.name}
                 </span>
-
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="flex h-9 items-center justify-center gap-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 text-sm font-medium text-red-400 transition-colors hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
+                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white"
                 >
                   <LogOut className="size-4" />
                   Sign Out
@@ -202,15 +212,14 @@ export function Navbar() {
                 <Link
                   href="/sign-in"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-center rounded-[8px] px-4 py-2 font-[family-name:var(--font-inter)] text-lg leading-[1.45] font-semibold text-[#645bff] transition-colors hover:bg-white/5"
+                  className="rounded-lg px-3 py-2 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white"
                 >
                   Sign In
                 </Link>
-
                 <Link
                   href="/sign-up"
                   onClick={() => setMenuOpen(false)}
-                  className="flex h-[52px] items-center justify-center rounded-[8px] border border-[#090a15]/10 bg-[#5c53fe] px-4 font-[family-name:var(--font-instrument-sans)] text-lg leading-[1.45] font-medium text-[#ededef] shadow-[inset_0_3px_10px_rgba(255,255,255,0.2),0_2px_4px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#645bff]"
+                  className="flex h-10 items-center justify-center rounded-lg bg-[#5C53FE] text-sm font-medium text-white transition-colors hover:bg-[#6D64FF]"
                 >
                   Get Started
                 </Link>

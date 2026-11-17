@@ -10,7 +10,9 @@ function ThemeProvider({
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="system"
+      // The whole site is a hardcoded dark design — default to dark so theme
+      // tokens (sidebar etc.) match it. Toggleable with Ctrl+D.
+      defaultTheme="dark"
       enableSystem
       disableTransitionOnChange
       {...props}

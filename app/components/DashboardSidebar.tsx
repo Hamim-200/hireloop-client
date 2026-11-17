@@ -1,10 +1,14 @@
 "use client"
 
+import Image from "next/image"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -23,7 +27,6 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react"
-import Link from "next/link"
 
 type Role = "seeker" | "recruiter" | "admin"
 
@@ -146,32 +149,82 @@ const menuItemsByRole: Record<Role, MenuItem[]> = {
   ],
 }
 
+const ROLE_LABELS: Record<Role, string> = {
+  seeker: "Job Seeker",
+  recruiter: "Recruiter",
+  admin: "Admin",
+}
+
 export function DashboardSidebar({ session }: { session: Session | null }) {
   // Session is resolved server-side in `app/dashboard/layout.tsx` and passed
   // down, so the correct role menu is rendered on the server — no client
   // fetch needed and no flash of the wrong menu.
   const role: Role = session?.user?.role ?? "seeker"
+  const pathname = usePathname()
 
   return (
     <Sidebar>
-      <SidebarHeader />
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton render={<Link href="/" />} tooltip="HireLoop">
+              <Image
+                src="/logo.png"
+                alt="HireLoop"
+                width={840}
+                height={270}
+                className="h-6 w-auto"
+              />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup />
-        <SidebarGroup />
         <SidebarGroup>
-          <SidebarMenu>
-            {menuItemsByRole[role].map((item) => (
-              <SidebarMenuItem key={item.id}>
-                <SidebarMenuButton render={<Link href={item.url} />}>
-                  <item.icon />
-                  <span>{item.name}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItemsByRole[role].map((item) => (
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton
+                    render={<Link href={item.url} />}
+                    isActive={
+                      pathname === item.url ||
+                      pathname.startsWith(`${item.url}/`)
+                    }
+                  >
+                    <item.icon />
+                    <span>{item.name}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter />
+      <SidebarFooter>
+        {session?.user ? (
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <div className="flex items-center gap-2 rounded-md p-2 text-sm">
+                <span
+                  aria-hidden
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#5C53FE]/15 text-xs font-semibold text-[#8B85FF]"
+                >
+                  {session.user.name?.charAt(0).toUpperCase() ?? "?"}
+                </span>
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate text-[#EDEDEF]">
+                    {session.user.name}
+                  </span>
+                  <span className="truncate text-xs text-white/40">
+                    {ROLE_LABELS[role]}
+                  </span>
+                </div>
+              </div>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        ) : null}
+      </SidebarFooter>
     </Sidebar>
   )
 }

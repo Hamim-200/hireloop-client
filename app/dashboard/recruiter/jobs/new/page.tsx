@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,7 +16,9 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { Briefcase, Calendar, MapPin } from "lucide-react"
+import { Briefcase, Calendar, FileText, MapPin, Wallet } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { buttonVariants } from "@/components/ui/button"
 import { createJob } from "@/lib/actions/jobs"
 
 type JobType = "full-time" | "part-time" | "contract" | "internship"
@@ -60,14 +63,57 @@ const SALARY_FREQUENCIES = [
   "per year",
 ]
 
+// Shared form styling: quiet fields on the dark canvas, purple focus ring.
 const inputClass =
-  "bg-[#1A1A1F] border-white/10 focus-visible:border-[#5C53FE]/60 focus-visible:ring-[#5C53FE]/30 aria-invalid:border-destructive/60"
-const sectionClass =
-  "rounded-2xl border border-white/10 bg-[#101010]/95 p-6 shadow-[inset_0_3px_10px_rgba(255,255,255,0.04)]"
-const sectionHeadingClass =
-  "mb-6 flex items-center gap-3 font-heading text-lg font-semibold tracking-[-0.02em] text-white"
-const sectionBulletClass =
-  "flex size-7 items-center justify-center rounded-lg bg-[#5C53FE]/15 text-sm font-semibold text-[#8B85FF]"
+  "h-10 rounded-lg border-white/10 bg-white/[0.04] text-sm text-white placeholder:text-white/40 focus-visible:border-[#5C53FE]/60 focus-visible:ring-[#5C53FE]/25"
+const fieldGap = "flex flex-col gap-1.5"
+const labelClass = "text-sm font-medium text-white/80"
+const hintClass = "text-xs text-white/40"
+
+type SectionMeta = {
+  icon: React.ComponentType<{ className?: string }>
+  title: string
+  description: string
+}
+
+const SECTIONS: Record<string, SectionMeta> = {
+  details: {
+    icon: Briefcase,
+    title: "Job details",
+    description: "The essentials candidates see first.",
+  },
+  terms: {
+    icon: MapPin,
+    title: "Location & compensation",
+    description: "Where the work happens and what it pays.",
+  },
+  description: {
+    icon: FileText,
+    title: "Role description",
+    description: "Responsibilities and what you're looking for.",
+  },
+}
+
+function SectionHeader({ id }: { id: keyof typeof SECTIONS }) {
+  const { icon: Icon, title, description } = SECTIONS[id]
+
+  return (
+    <div className="mb-6 flex items-start gap-3">
+      <span
+        aria-hidden
+        className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#5C53FE]/15 text-[#8B85FF]"
+      >
+        <Icon className="size-4" />
+      </span>
+      <div className="flex flex-col gap-0.5">
+        <h2 className="font-heading text-base font-semibold tracking-[-0.01em] text-white">
+          {title}
+        </h2>
+        <p className="text-xs text-white/40">{description}</p>
+      </div>
+    </div>
+  )
+}
 
 export default function NewJobPage() {
   const [form, setForm] = useState<JobFormData>({
@@ -100,38 +146,47 @@ export default function NewJobPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <p className="text-xs font-medium tracking-wide text-[#8B85FF] uppercase">
-            Create New Listing
-          </p>
-          <h1 className="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-white">
-            Post a New Job
-          </h1>
-          <p className="text-sm text-white/60">
-            Fill in the position specifications to attract qualified talent
-            across our network.
-          </p>
-        </div>
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-0">
+      {/* Breadcrumb */}
+      <nav className="mb-4 flex items-center gap-2 text-sm">
+        <Link
+          href="/dashboard/recruiter/jobs"
+          className="text-white/40 transition-colors hover:text-white/70"
+        >
+          Manage Jobs
+        </Link>
+        <span aria-hidden className="text-white/20">
+          /
+        </span>
+        <span className="text-white/80">New listing</span>
+      </nav>
+
+      {/* Page heading */}
+      <header className="mb-8">
+        <h1 className="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-white">
+          Post a New Job
+        </h1>
+        <p className="mt-1.5 text-sm text-white/60">
+          Fill in the position specifications to attract qualified talent across
+          our network.
+        </p>
       </header>
 
       <form
         id="new-job-form"
         onSubmit={handleSubmit}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-5"
       >
-        {/* 1. Basic Information */}
-        <section className={sectionClass}>
-          <h2 className={sectionHeadingClass}>
-            <span className={sectionBulletClass}>1</span>
-            Basic Information
-          </h2>
+        {/* 1. Job details */}
+        <section className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
+          <SectionHeader id="details" />
 
           <div className="flex flex-col gap-5">
             {/* Job Title */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="title">Job title</Label>
+            <div className={fieldGap}>
+              <Label htmlFor="title" className={labelClass}>
+                Job title
+              </Label>
               <Input
                 id="title"
                 name="title"
@@ -147,33 +202,31 @@ export default function NewJobPage() {
 
             {/* Company Name & Job Category */}
             <div className="grid gap-5 sm:grid-cols-2">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="companyName">Company name</Label>
-                <div className="relative">
-                  <Briefcase
-                    aria-hidden
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/50"
-                  />
-                  <Input
-                    id="companyName"
-                    name="companyName"
-                    required
-                    value={form.companyName}
-                    onChange={(e) => set("companyName")(e.target.value)}
-                    placeholder="Acme Inc."
-                    className={`${inputClass} pl-9`}
-                  />
-                </div>
+              <div className={fieldGap}>
+                <Label htmlFor="companyName" className={labelClass}>
+                  Company name
+                </Label>
+                <Input
+                  id="companyName"
+                  name="companyName"
+                  required
+                  value={form.companyName}
+                  onChange={(e) => set("companyName")(e.target.value)}
+                  placeholder="Acme Inc."
+                  className={inputClass}
+                />
               </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="category">Job category</Label>
+              <div className={fieldGap}>
+                <Label htmlFor="category" className={labelClass}>
+                  Job category
+                </Label>
                 <Select
                   value={form.category || ""}
                   onValueChange={(value) => set("category")(value ?? "")}
                 >
                   <SelectTrigger
                     id="category"
-                    className={`${inputClass} w-full`}
+                    className={cn(inputClass, "w-full")}
                   >
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
@@ -188,13 +241,13 @@ export default function NewJobPage() {
               </div>
             </div>
 
-            {/* Job Type */}
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm text-[#EDEDEF]/80">Job type</legend>
+            {/* Job type — segmented control */}
+            <fieldset className={fieldGap}>
+              <legend className={labelClass}>Job type</legend>
               <RadioGroup
                 value={form.jobType}
                 onValueChange={(value) => set("jobType")(value as JobType)}
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                className="grid grid-cols-2 gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1 sm:grid-cols-4"
               >
                 {JOB_TYPES.map((type) => {
                   const selected = form.jobType === type
@@ -203,12 +256,12 @@ export default function NewJobPage() {
                     <Label
                       key={type}
                       htmlFor={`job-type-${type}`}
-                      className={
-                        "flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm capitalize transition-colors has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#5C53FE]/60 " +
-                        (selected
-                          ? "border-[#5C53FE] bg-[#5C53FE]/15 text-white"
-                          : "border-white/10 bg-[#1A1A1F] text-white/70 hover:border-white/25 hover:text-white")
-                      }
+                      className={cn(
+                        "flex h-9 cursor-pointer items-center justify-center rounded-md text-sm capitalize transition-colors has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#5C53FE]/40",
+                        selected
+                          ? "bg-[#5C53FE] text-white"
+                          : "text-white/50 hover:text-white"
+                      )}
                     >
                       <RadioGroupItem
                         value={type}
@@ -224,21 +277,18 @@ export default function NewJobPage() {
           </div>
         </section>
 
-        {/* 2. Location, Compensation & Timeline */}
-        <section className={sectionClass}>
-          <h2 className={sectionHeadingClass}>
-            <span className={sectionBulletClass}>2</span>
-            Location, Compensation &amp; Timeline
-          </h2>
+        {/* 2. Location & compensation */}
+        <section className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
+          <SectionHeader id="terms" />
 
           <div className="flex flex-col gap-5">
             {/* Remote Work Allowed (isRemote) */}
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-white/10 bg-[#1A1A1F] p-4">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="isRemote" className="text-white/90">
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3">
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="isRemote" className="text-sm text-white/80">
                   Remote work allowed
                 </Label>
-                <p className="text-xs text-white/50">
+                <p className={hintClass}>
                   Enable worldwide or distributed candidate applications
                 </p>
               </div>
@@ -251,111 +301,112 @@ export default function NewJobPage() {
 
             {/* Job Location & Application Deadline */}
             <div className="grid gap-5 sm:grid-cols-2">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="location">
-                  Job location <span className="text-destructive/70">*</span>
+              <div className={fieldGap}>
+                <Label htmlFor="location" className={labelClass}>
+                  Job location{" "}
+                  <span className="text-white/40">
+                    {form.isRemote ? "(optional if remote)" : "(required)"}
+                  </span>
                 </Label>
-                <div className="relative">
-                  <MapPin
-                    aria-hidden
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/50"
-                  />
-                  <Input
-                    id="location"
-                    name="location"
-                    required={!form.isRemote}
-                    value={form.location}
-                    onChange={(e) => set("location")(e.target.value)}
-                    placeholder="e.g. New York, USA"
-                    className={`${inputClass} pl-9`}
-                  />
-                </div>
-                <p className="text-xs text-white/40">Required</p>
+                <Input
+                  id="location"
+                  name="location"
+                  required={!form.isRemote}
+                  value={form.location}
+                  onChange={(e) => set("location")(e.target.value)}
+                  placeholder="e.g. New York, USA"
+                  className={inputClass}
+                />
               </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="deadline">Application deadline</Label>
-                <div className="relative">
-                  <Calendar
-                    aria-hidden
-                    className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-white/50"
-                  />
-                  <Input
-                    id="deadline"
-                    name="deadline"
-                    type="date"
-                    value={form.deadline}
-                    onChange={(e) => set("deadline")(e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
+              <div className={fieldGap}>
+                <Label htmlFor="deadline" className={labelClass}>
+                  Application deadline
+                </Label>
+                <Input
+                  id="deadline"
+                  name="deadline"
+                  type="date"
+                  value={form.deadline}
+                  onChange={(e) => set("deadline")(e.target.value)}
+                  className={cn(inputClass, "[color-scheme:dark]")}
+                />
               </div>
             </div>
 
             {/* Salary Range (minSalary & maxSalary) */}
-            <div className="grid gap-5 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="minSalary">Min salary / rate</Label>
+            <div className={fieldGap}>
+              <Label className={labelClass}>
+                <Wallet
+                  aria-hidden
+                  className="mr-1 inline size-3.5 text-white/40"
+                />
+                Salary range
+              </Label>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                 <Input
                   id="minSalary"
                   name="minSalary"
                   type="number"
                   min={0}
                   required
-                  placeholder="25"
+                  placeholder="Min"
+                  aria-label="Minimum salary"
                   value={form.minSalary}
                   onChange={(e) => set("minSalary")(e.target.value)}
                   className={inputClass}
                 />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="maxSalary">Max salary / rate</Label>
+                <span aria-hidden className="text-sm text-white/30">
+                  —
+                </span>
                 <Input
                   id="maxSalary"
                   name="maxSalary"
                   type="number"
                   min={0}
                   required
-                  placeholder="40"
+                  placeholder="Max"
+                  aria-label="Maximum salary"
                   value={form.maxSalary}
                   onChange={(e) => set("maxSalary")(e.target.value)}
                   className={inputClass}
                 />
               </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="salaryFrequency">Frequency</Label>
-                <Select
-                  value={form.salaryFrequency}
-                  onValueChange={(value) => set("salaryFrequency")(value ?? "")}
+              <Select
+                value={form.salaryFrequency}
+                onValueChange={(value) => set("salaryFrequency")(value ?? "")}
+              >
+                <SelectTrigger
+                  id="salaryFrequency"
+                  className={cn(inputClass, "w-full")}
                 >
-                  <SelectTrigger
-                    id="salaryFrequency"
-                    className={`${inputClass} w-full`}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SALARY_FREQUENCIES.map((frequency) => (
-                      <SelectItem key={frequency} value={frequency}>
-                        {frequency}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SALARY_FREQUENCIES.map((frequency) => (
+                    <SelectItem key={frequency} value={frequency}>
+                      {frequency}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </section>
 
-        {/* 3. Responsibilities & Requirements */}
-        <section className={sectionClass}>
-          <h2 className={sectionHeadingClass}>
-            <span className={sectionBulletClass}>3</span>
-            Responsibilities &amp; Requirements
-          </h2>
+        {/* 3. Role description */}
+        <section className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
+          <SectionHeader id="description" />
 
           <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="responsibilities">Key responsibilities</Label>
+            <div className={fieldGap}>
+              <div className="flex items-baseline justify-between">
+                <Label htmlFor="responsibilities" className={labelClass}>
+                  Key responsibilities
+                </Label>
+                <span className={hintClass}>
+                  {form.responsibilities.length}/2000
+                </span>
+              </div>
               <Textarea
                 id="responsibilities"
                 name="responsibilities"
@@ -365,13 +416,18 @@ export default function NewJobPage() {
                 placeholder="Describe the key responsibilities of the role…"
                 value={form.responsibilities}
                 onChange={(e) => set("responsibilities")(e.target.value)}
-                className={inputClass}
+                className={cn(inputClass, "h-auto resize-none py-2.5")}
               />
             </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="requirements">
-                Qualifications &amp; requirements
-              </Label>
+            <div className={fieldGap}>
+              <div className="flex items-baseline justify-between">
+                <Label htmlFor="requirements" className={labelClass}>
+                  Qualifications &amp; requirements
+                </Label>
+                <span className={hintClass}>
+                  {form.requirements.length}/2000
+                </span>
+              </div>
               <Textarea
                 id="requirements"
                 name="requirements"
@@ -383,22 +439,30 @@ export default function NewJobPage() {
                 }
                 value={form.requirements}
                 onChange={(e) => set("requirements")(e.target.value)}
-                className={inputClass}
+                className={cn(inputClass, "h-auto resize-none py-2.5")}
               />
             </div>
           </div>
         </section>
-        <section>
-          <Button
-            type="submit"
-            form="new-job-form"
-            className="bg-[#5C53FE] hover:bg-[#7B74FF]"
-          >
-            <Briefcase aria-hidden />
-            Publish Job
-          </Button>
-        </section>
       </form>
+
+      {/* Action bar: cancel + publish */}
+      <div className="mt-6 flex items-center justify-end gap-3 border-t border-white/10 pt-6">
+        <Link
+          href="/dashboard/recruiter/jobs"
+          className={buttonVariants({ variant: "ghost" })}
+        >
+          Cancel
+        </Link>
+        <Button
+          type="submit"
+          form="new-job-form"
+          className="bg-[#5C53FE] hover:bg-[#6D64FF]"
+        >
+          <Briefcase aria-hidden />
+          Publish Job
+        </Button>
+      </div>
     </div>
   )
 }

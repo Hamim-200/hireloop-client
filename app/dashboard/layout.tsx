@@ -10,8 +10,8 @@ const DashboardLayout = async ({ children }: { children: React.ReactNode }) => {
   return (
     <SidebarProvider>
       <DashboardSidebar session={session} />
-      <main className="min-w-0 flex-1">
-        <SidebarTrigger />
+      <main className="min-w-0 flex-1 p-4 md:p-6">
+        <SidebarTrigger className="mb-4" />
         {children}
       </main>
       <Toaster />
