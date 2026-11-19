@@ -2,10 +2,11 @@ import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { Eye, Pencil, Plus, Users } from "lucide-react"
-import type { JobFormData } from "@/app/dashboard/recruiter/jobs/new/page"
+import { Pencil, Plus, Users } from "lucide-react"
+import type { JobFormData } from "@/app/components/JobForm"
 import { getJobs } from "@/lib/api/jobs"
 import { DeleteJobDialog } from "@/app/components/DeleteJobDialog"
+import { ViewJobDialog } from "@/app/components/ViewJobDialog"
 
 // Table rows carry the same flat shape the "Post a New Job" form (JobFormData)
 // stores, plus the extra fields only the table needs.
@@ -269,20 +270,14 @@ export default async function RecruiterJobsPage() {
                     {/* Actions */}
                     <td className={cn(cellClass, "px-5")}>
                       <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={`View ${job.title}`}
-                          className={iconButtonClass}
-                        >
-                          <Eye aria-hidden className="size-4" />
-                        </button>
-                        <button
-                          type="button"
+                        <ViewJobDialog job={job} />
+                        <Link
+                          href={`/dashboard/recruiter/jobs/${job._id}/edit`}
                           aria-label={`Edit ${job.title}`}
                           className={iconButtonClass}
                         >
                           <Pencil aria-hidden className="size-4" />
-                        </button>
+                        </Link>
                         <DeleteJobDialog job={job} />
                       </div>
                     </td>
