@@ -50,7 +50,7 @@ export function Hero() {
 
         {/* Search bar: title + location inputs and a search button */}
         <form
-          action="/jobs"
+          action="/browse-jobs"
           method="get"
           className="mt-10 flex w-full flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-2 md:h-14 md:flex-row md:items-center md:py-0 md:pr-2 md:pl-4"
         >
@@ -102,7 +102,7 @@ export function Hero() {
           {TRENDING.map((title) => (
             <Link
               key={title}
-              href={`/jobs?q=${encodeURIComponent(title)}`}
+              href={`/browse-jobs?q=${encodeURIComponent(title)}`}
               className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-sm text-white/60 transition-colors hover:border-white/20 hover:text-white"
             >
               {title}

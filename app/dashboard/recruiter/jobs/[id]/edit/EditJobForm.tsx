@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 
 import { JobForm, type JobFormData } from "@/app/components/JobForm"
-import type { JobDoc } from "@/lib/api/jobs"
+import type { JobDoc } from "@/lib/types/jobs"
 import { updateJob } from "@/lib/actions/jobs"
 import { toast } from "@/components/ui/toast"
 

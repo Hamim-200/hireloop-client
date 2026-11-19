@@ -1,24 +1,35 @@
-import type { JobFormData } from "@/app/components/JobForm"
+import type { JobDoc, JobRow } from "@/lib/types/jobs"
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000"
 
-/** A job document as stored by the backend: form fields + server-owned fields. */
-export type JobDoc = JobFormData & {
-  _id: string
-  applicants?: number
-  status?: string
-  /** ISO date the job was published at (set by the backend on create). */
-  postedAt?: string
+/**
+ * List jobs, optionally filtered. `query` is a URL query string such as
+ * `q=design&jobType=full-time`; the backend owns the filtering rules.
+ */
+export const getJobs = async (query = ""): Promise<JobRow[]> => {
+  const suffix = query ? `?${query.replace(/^\?/, "")}` : ""
+  try {
+    const res = await fetch(`${BASE_URL}/jobs${suffix}`, {
+      // Job listings change whenever a recruiter posts or edits — never cache.
+      cache: "no-store",
+    })
+    if (!res.ok) return []
+    return res.json()
+  } catch {
+    return []
+  }
 }
 
-export const getJobs = async () => {
-  const res = await fetch(`${BASE_URL}/jobs`)
-  return res.json()
-}
-
-/** Fetch one job by id (edit page). Returns null when not found. */
+/** Fetch one job by id (detail/edit pages). Returns null when not found. */
 export const getJob = async (id: string): Promise<JobDoc | null> => {
-  const res = await fetch(`${BASE_URL}/jobs/${id}`)
-  if (!res.ok) return null
-  return res.json()
+  try {
+    const res = await fetch(`${BASE_URL}/jobs/${id}`, { cache: "no-store" })
+    if (!res.ok) return null
+    return res.json()
+  } catch {
+    return null
+  }
 }
+
+// Alias matching the reference repo's naming — same behaviour.
+export const getJobById = getJob

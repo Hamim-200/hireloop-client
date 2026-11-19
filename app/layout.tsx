@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Manrope, Space_Mono } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Navbar } from "@/components/layout/navbar"
+import { Toaster } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 
 // Minimal type system: Geist for body text, Manrope for headings
@@ -44,6 +45,7 @@ export default function RootLayout({
         <ThemeProvider>
           <Navbar />
           {children}
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

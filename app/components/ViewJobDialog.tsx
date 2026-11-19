@@ -14,22 +14,11 @@ import {
 } from "@/components/ui/dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import type { JobRow } from "@/app/dashboard/recruiter/jobs/page"
+import type { JobRow } from "@/lib/types/jobs"
+import { formatCompensation, formatDeadline } from "@/lib/formatters"
 
 const triggerClass =
   "flex size-8 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/60 transition-colors hover:border-white/20 hover:text-white"
-
-const formatCompensation = (job: JobRow) =>
-  `€${job.minSalary} – €${job.maxSalary} / ${job.salaryFrequency.replace("per ", "")}`
-
-const formatDate = (date: string) =>
-  date
-    ? new Date(date).toLocaleDateString("en-US", {
-        month: "short",
-        day: "2-digit",
-        year: "numeric",
-      })
-    : "—"
 
 const chipClass =
   "inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-xs capitalize text-white/70"
@@ -95,7 +84,7 @@ export function ViewJobDialog({ job }: { job: JobRow }) {
             label="Applicants"
             value={`${job.applicants} candidate${job.applicants === 1 ? "" : "s"}`}
           />
-          <Detail label="Deadline" value={formatDate(job.deadline)} />
+          <Detail label="Deadline" value={formatDeadline(job.deadline)} />
           <Detail label="Location" value={job.location || "—"} />
         </dl>
 

@@ -18,24 +18,17 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Briefcase, FileText, MapPin, Wallet } from "lucide-react"
 import { cn } from "@/lib/utils"
+import {
+  JOB_CATEGORIES,
+  JOB_TYPES,
+  SALARY_FREQUENCIES,
+  type JobFormData,
+  type JobType,
+} from "@/lib/types/jobs"
 
-type JobType = "full-time" | "part-time" | "contract" | "internship"
-
-// Flat form data, keys mirror the Figma layer names (isRemote, deadline, minSalary…).
-export type JobFormData = {
-  title: string
-  companyName: string
-  category: string
-  jobType: JobType
-  isRemote: boolean
-  location: string
-  deadline: string
-  minSalary: string
-  maxSalary: string
-  salaryFrequency: string
-  responsibilities: string
-  requirements: string
-}
+// Existing call-sites import `JobFormData` from this module — keep that path
+// working while the canonical definition lives in `lib/types/jobs`.
+export type { JobFormData } from "@/lib/types/jobs"
 
 export const EMPTY_JOB_FORM: JobFormData = {
   title: "",
@@ -51,30 +44,6 @@ export const EMPTY_JOB_FORM: JobFormData = {
   responsibilities: "",
   requirements: "",
 }
-
-const JOB_CATEGORIES = [
-  "Engineering & Tech",
-  "Design",
-  "Product",
-  "Marketing",
-  "Infrastructure",
-  "Quality",
-]
-
-const JOB_TYPES: JobType[] = [
-  "full-time",
-  "part-time",
-  "contract",
-  "internship",
-]
-
-const SALARY_FREQUENCIES = [
-  "per hour",
-  "per day",
-  "per week",
-  "per month",
-  "per year",
-]
 
 // Shared form styling: quiet fields on the dark canvas, purple focus ring.
 const inputClass =

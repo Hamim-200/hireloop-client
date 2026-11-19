@@ -3,47 +3,15 @@ import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Pencil, Plus, Users } from "lucide-react"
-import type { JobFormData } from "@/app/components/JobForm"
+import type { JobRow, JobStatus } from "@/lib/types/jobs"
+import {
+  formatCompensation,
+  formatDeadline,
+  formatPosted,
+} from "@/lib/formatters"
 import { getJobs } from "@/lib/api/jobs"
 import { DeleteJobDialog } from "@/app/components/DeleteJobDialog"
 import { ViewJobDialog } from "@/app/components/ViewJobDialog"
-
-// Table rows carry the same flat shape the "Post a New Job" form (JobFormData)
-// stores, plus the extra fields only the table needs.
-type JobStatus = "active" | "expired"
-
-export type JobRow = JobFormData & {
-  _id: string
-  applicants: number
-  status: JobStatus
-  /** ISO date the job was published at (set by the backend on create). */
-  postedAt?: string
-}
-
-/** "25", "40", "per hour" → "€25 – €40 / hr" (as in the Figma rows). */
-const formatCompensation = (job: JobFormData) =>
-  `€${job.minSalary} – €${job.maxSalary} / ${job.salaryFrequency.replace("per ", "")}`
-
-/** "2025-05-30" → "May 30, 2025". Fixed en-US so SSR and client agree. */
-const formatDeadline = (deadline: string) =>
-  new Date(deadline).toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  })
-
-/** ISO postedAt → "Posted 4d ago" (rendered on the server only, so no hydration drift). */
-const formatPosted = (postedAt?: string) => {
-  if (!postedAt) return "Just posted"
-  const days = Math.floor(
-    (Date.now() - new Date(postedAt).getTime()) / 86_400_000
-  )
-  if (days <= 0) return "Posted today"
-  if (days < 30) return `Posted ${days}d ago`
-  const months = Math.floor(days / 30)
-  if (months < 12) return `Posted ${months}mo ago`
-  return `Posted ${Math.floor(months / 12)}y ago`
-}
 
 const badgeClass =
   "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize"

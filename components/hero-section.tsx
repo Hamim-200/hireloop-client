@@ -30,7 +30,7 @@ export function HeroSection() {
     if (query.trim()) params.set("q", query.trim())
     if (location.trim()) params.set("location", location.trim())
 
-    router.push(`/jobs${params.size ? `?${params.toString()}` : ""}`)
+    router.push(`/browse-jobs${params.size ? `?${params.toString()}` : ""}`)
   }
 
   return (
@@ -113,7 +113,7 @@ export function HeroSection() {
             {TRENDING.map((label) => (
               <a
                 key={label}
-                href={`/jobs?q=${encodeURIComponent(label)}`}
+                href={`/browse-jobs?q=${encodeURIComponent(label)}`}
                 className="rounded-full border border-white/10 bg-[#1A1A1B] px-3 py-1.5 text-sm leading-[1.5] transition-colors hover:border-[#5C53FE]/50 hover:bg-[#5C53FE]"
               >
                 {label}

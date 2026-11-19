@@ -14,7 +14,7 @@ import { Menu, X, LogOut } from "lucide-react"
  */
 
 const NAV_LINKS = [
-  { label: "Browse Jobs", href: "/jobs" },
+  { label: "Browse Jobs", href: "/browse-jobs" },
   { label: "Company", href: "/company" },
   { label: "Pricing", href: "/pricing" },
 ] as const

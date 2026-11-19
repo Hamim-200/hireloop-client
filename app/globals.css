@@ -128,3 +128,28 @@
     @apply font-sans;
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Shared style tokens — the refined dark-minimal surfaces used by the public
+   job pages and the seeker applications board.
+   --------------------------------------------------------------------------- */
+
+/* Card / section surface (job cards, filters, detail panels). */
+.surface-card {
+  @apply rounded-xl border border-white/10 bg-white/[0.03];
+}
+
+/* Field surface (search inputs, filter controls). */
+.surface-field {
+  @apply border-white/10 bg-white/[0.04] focus:border-[#5C53FE]/60 focus-visible:border-[#5C53FE]/60 aria-invalid:border-destructive/60;
+}
+
+/* Brand (primary) action button. */
+.btn-brand {
+  @apply bg-[#5C53FE] hover:bg-[#6D64FF];
+}
+
+/* Purple chip (company logo tiles, type pills, numbered bullets). */
+.brand-chip {
+  @apply bg-[#5C53FE]/15 text-[#8B85FF];
+}

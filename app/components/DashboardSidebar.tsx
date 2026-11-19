@@ -51,7 +51,7 @@ const menuItemsByRole: Record<Role, MenuItem[]> = {
     {
       id: "jobs",
       name: "Jobs",
-      url: "/dashboard/seeker/jobs",
+      url: "/browse-jobs",
       icon: Briefcase,
     },
     {

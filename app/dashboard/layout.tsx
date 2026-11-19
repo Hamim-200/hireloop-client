@@ -1,6 +1,5 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "../components/DashboardSidebar"
-import { Toaster } from "@/components/ui/toast"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 
@@ -14,7 +13,6 @@ const DashboardLayout = async ({ children }: { children: React.ReactNode }) => {
         <SidebarTrigger className="mb-4" />
         {children}
       </main>
-      <Toaster />
     </SidebarProvider>
   )
 }
