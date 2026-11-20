@@ -22,6 +22,21 @@ export const getApplications = async (
   }
 }
 
+/** Number of applications matching a filter, e.g. `applicantId=<userId>`. */
+export const getApplicationsCount = async (query = ""): Promise<number> => {
+  const suffix = query ? `?${query.replace(/^\?/, "")}` : ""
+  try {
+    const res = await fetch(`${BASE_URL}/applications/count${suffix}`, {
+      cache: "no-store",
+    })
+    if (!res.ok) return 0
+    const data = await res.json()
+    return typeof data?.count === "number" ? data.count : 0
+  } catch {
+    return 0
+  }
+}
+
 export const createApplication = async (data: ApplicationFormData) => {
   const res = await fetch(`${BASE_URL}/applications`, {
     method: "POST",

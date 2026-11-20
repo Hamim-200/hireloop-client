@@ -219,6 +219,11 @@ export function DashboardSidebar({ session }: { session: Session | null }) {
                   <span className="truncate text-xs text-white/40">
                     {ROLE_LABELS[role]}
                   </span>
+                  {session.user.premium ? (
+                    <span className="mt-1 inline-flex h-4 w-fit items-center rounded bg-[#5C53FE]/15 px-1.5 text-[10px] font-semibold tracking-wide text-[#A6A1FF] uppercase">
+                      Pro
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </SidebarMenuItem>

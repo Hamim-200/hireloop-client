@@ -18,6 +18,13 @@ export const auth = betterAuth({
         input: true,
         defaultValue: "seeker",
       },
+      // Set by the payments verification endpoint only — never writable from
+      // sign-up, so a client can't grant itself premium.
+      premium: {
+        type: "boolean",
+        input: false,
+        defaultValue: false,
+      },
     },
   },
   socialProviders: {

@@ -1,11 +1,6 @@
-import React from 'react';
+import { redirect } from "next/navigation"
 
-const PaymentPage = () => {
-    return (
-        <div>
-            <h1>Payment</h1>
-        </div>
-    );
-};
-
-export default PaymentPage;
+// Compatibility route: the real upgrade flow lives at /checkout.
+export default function PaymentPage() {
+  redirect("/checkout")
+}

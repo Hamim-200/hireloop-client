@@ -1,0 +1,184 @@
+// Checkout — public plan upgrade page. Card fields live on Stripe's hosted
+// Checkout page, so this page only summarises the order and hands off.
+
+import Link from "next/link"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CreditCard,
+  Lock,
+  Sparkles,
+} from "lucide-react"
+
+import { auth } from "@/lib/auth"
+import { FREE_APPLICATION_LIMIT, PRO_PLAN } from "@/lib/plans"
+import { PayButton } from "./_components/pay-button"
+
+export const metadata = {
+  title: "Checkout — HireLoop",
+}
+
+const ERROR_MESSAGES: Record<string, string> = {
+  "not-configured":
+    "Payments are not configured yet. Add STRIPE_SECRET_KEY to the environment and try again.",
+  checkout: "We could not start the checkout. Please try again.",
+}
+
+const PERKS = [
+  `Unlimited job applications (free plan is capped at ${FREE_APPLICATION_LIMIT})`,
+  "Priority placement in recruiter search",
+  "Early access to new job posts",
+] as const
+
+export default async function CheckoutPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ canceled?: string; error?: string }>
+}) {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session) redirect("/sign-in?redirectTo=/checkout")
+
+  // Already upgraded — don't charge twice.
+  if (session.user.role === "seeker" && session.user.premium) {
+    redirect("/dashboard/seeker/billing")
+  }
+
+  const { canceled, error } = await searchParams
+  const errorMessage = error
+    ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.checkout)
+    : null
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <Link
+        href="/browse-jobs"
+        className="inline-flex items-center gap-2 text-sm text-white/50 transition-colors hover:text-white"
+      >
+        <ArrowLeft aria-hidden className="size-4" />
+        Back to jobs
+      </Link>
+
+      <header className="mt-5">
+        <p className="text-xs font-medium tracking-wide text-[#8B85FF] uppercase">
+          Checkout
+        </p>
+        <h1 className="mt-1 font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-white">
+          Upgrade to {PRO_PLAN.name}
+        </h1>
+        <p className="mt-1.5 max-w-xl text-sm text-white/60">
+          One payment, no subscription. Your account is upgraded as soon as
+          Stripe confirms the payment.
+        </p>
+      </header>
+
+      {canceled ? (
+        <p
+          role="status"
+          className="mt-6 rounded-lg border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-sm text-amber-200"
+        >
+          Payment canceled — nothing was charged. You can try again whenever
+          you&apos;re ready.
+        </p>
+      ) : null}
+
+      {errorMessage ? (
+        <p
+          role="alert"
+          className="mt-6 rounded-lg border border-red-400/25 bg-red-400/10 px-4 py-3 text-sm text-red-200"
+        >
+          {errorMessage}
+        </p>
+      ) : null}
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        {/* Order summary */}
+        <section className="surface-card p-6">
+          <p className="text-xs font-medium tracking-wide text-white/40 uppercase">
+            Order summary
+          </p>
+
+          <div className="mt-5 flex items-start justify-between gap-4 border-b border-white/10 pb-5">
+            <div>
+              <h2 className="font-heading text-lg font-semibold text-white">
+                {PRO_PLAN.name}
+              </h2>
+              <p className="mt-1 text-sm text-white/50">
+                {PRO_PLAN.description}
+              </p>
+            </div>
+            <p className="text-lg font-semibold whitespace-nowrap text-white">
+              {PRO_PLAN.priceLabel}
+            </p>
+          </div>
+
+          <dl className="mt-4 flex flex-col gap-2.5 text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-white/50">Billing</dt>
+              <dd className="text-white/80">One-time payment</dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-white/50">Account</dt>
+              <dd className="max-w-[60%] truncate text-white/80">
+                {session.user.email}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-lg font-semibold text-white">
+            <span>Total</span>
+            <span className="whitespace-nowrap">{PRO_PLAN.priceLabel}</span>
+          </div>
+        </section>
+
+        {/* Payment hand-off */}
+        <section className="surface-card flex flex-col p-6">
+          <h2 className="font-heading text-lg font-semibold text-white">
+            Payment method
+          </h2>
+
+          <div className="mt-5 overflow-hidden rounded-lg border border-white/10">
+            <div className="flex items-center gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-3.5">
+              <CreditCard aria-hidden className="size-5 text-white/60" />
+              <span className="text-sm font-medium text-white">Card</span>
+            </div>
+            <p className="p-4 text-sm leading-6 text-white/55">
+              You&apos;ll be redirected to Stripe&apos;s secure checkout to
+              complete your payment. Card details are never stored on HireLoop.
+            </p>
+          </div>
+
+          <div className="mt-auto pt-6">
+            <PayButton label={`Checkout ${PRO_PLAN.priceLabel}`} />
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-white/40">
+              <Lock aria-hidden className="size-3.5" />
+              Powered by Stripe
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <section className="surface-card mt-6 p-6">
+        <h2 className="flex items-center gap-2 font-heading text-base font-semibold text-white">
+          <Sparkles aria-hidden className="size-4 text-[#8B85FF]" />
+          What you unlock
+        </h2>
+        <ul className="mt-4 flex list-none flex-col gap-2.5">
+          {PERKS.map((perk) => (
+            <li
+              key={perk}
+              className="flex items-start gap-2.5 text-sm text-white/60"
+            >
+              <CheckCircle2
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-[#8B85FF]"
+              />
+              {perk}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  )
+}

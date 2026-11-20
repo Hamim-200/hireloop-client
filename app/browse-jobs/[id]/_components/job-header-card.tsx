@@ -9,7 +9,13 @@ import { useRouter } from "next/navigation"
 import { Bookmark, BookmarkCheck, Check, Loader2 } from "lucide-react"
 
 import { useSession } from "@/lib/auth-client"
-import { createApplication, getApplications } from "@/lib/api/applications"
+import {
+  createApplication,
+  getApplications,
+  getApplicationsCount,
+} from "@/lib/api/applications"
+import { getUserPremiumById } from "@/lib/api/user"
+import { FREE_APPLICATION_LIMIT } from "@/lib/plans"
 import type { ApplicationFormData } from "@/lib/types/applications"
 import type { JobDoc } from "@/lib/types/jobs"
 import { toast } from "@/components/ui/toast"
@@ -97,6 +103,24 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
 
     setApplying(true)
     try {
+      // Free accounts may apply a limited number of times; premium accounts
+      // are unlimited. Checked server data before the write so the gate
+      // cannot be bypassed from the client.
+      const [isPremium, applicationCount] = await Promise.all([
+        getUserPremiumById(user.id),
+        getApplicationsCount(`applicantId=${user.id}`),
+      ])
+
+      if (!isPremium && applicationCount >= FREE_APPLICATION_LIMIT) {
+        toast.add({
+          type: "info",
+          title: "Free applications used up",
+          description: `Free accounts can apply to ${FREE_APPLICATION_LIMIT} jobs. Upgrade to Hireloop Pro to keep applying.`,
+        })
+        router.push("/checkout")
+        return
+      }
+
       const result = await createApplication(application)
 
       if (result?.insertedId) {
@@ -107,6 +131,14 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
           description: `Your application for ${job.title} is now in your dashboard.`,
         })
         router.refresh()
+      } else if (result?.upgrade) {
+        // Server-side backstop: the free allowance is exhausted.
+        toast.add({
+          type: "info",
+          title: "Free applications used up",
+          description: result.error,
+        })
+        router.push("/checkout")
       } else if (result?.error) {
         // The backend rejects duplicate applications with a 409.
         setApplied(true)
