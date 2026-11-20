@@ -35,7 +35,12 @@ const PERKS = [
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ canceled?: string; error?: string }>
+  searchParams: Promise<{
+    canceled?: string
+    error?: string
+    reason?: string
+    jobId?: string
+  }>
 }) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) redirect("/sign-in?redirectTo=/checkout")
@@ -45,19 +50,25 @@ export default async function CheckoutPage({
     redirect("/dashboard/seeker/billing")
   }
 
-  const { canceled, error } = await searchParams
+  const { canceled, error, reason, jobId: rawJobId } = await searchParams
   const errorMessage = error
     ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.checkout)
     : null
 
+  // The apply gate passes the job it interrupted so the user can go straight
+  // back after upgrading. Anything else falls back to the job board.
+  const jobId = rawJobId && /^[a-f0-9]{24}$/i.test(rawJobId) ? rawJobId : null
+  const backHref = jobId ? `/browse-jobs/${jobId}` : "/browse-jobs"
+  const blockedByLimit = reason === "limit"
+
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <Link
-        href="/browse-jobs"
+        href={backHref}
         className="inline-flex items-center gap-2 text-sm text-white/50 transition-colors hover:text-white"
       >
         <ArrowLeft aria-hidden className="size-4" />
-        Back to jobs
+        {jobId ? "Back to the job" : "Back to jobs"}
       </Link>
 
       <header className="mt-5">
@@ -72,6 +83,25 @@ export default async function CheckoutPage({
           Stripe confirms the payment.
         </p>
       </header>
+
+      {blockedByLimit ? (
+        <div
+          role="status"
+          className="mt-6 flex items-start gap-3 rounded-lg border border-[#5C53FE]/35 bg-[#5C53FE]/10 px-4 py-3.5 text-sm text-[#D6D3FF]"
+        >
+          <Sparkles
+            aria-hidden
+            className="mt-0.5 size-4 shrink-0 text-[#A6A1FF]"
+          />
+          <p>
+            <span className="font-medium text-white">
+              You&apos;ve used all {FREE_APPLICATION_LIMIT} free applications.
+            </span>{" "}
+            Hireloop Pro removes the limit, so you can apply to this job and as
+            many others as you like.
+          </p>
+        </div>
+      ) : null}
 
       {canceled ? (
         <p
@@ -150,7 +180,10 @@ export default async function CheckoutPage({
           </div>
 
           <div className="mt-auto pt-6">
-            <PayButton label={`Checkout ${PRO_PLAN.priceLabel}`} />
+            <PayButton
+              label={`Checkout ${PRO_PLAN.priceLabel}`}
+              returnTo={jobId ? `/browse-jobs/${jobId}` : "/browse-jobs"}
+            />
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-white/40">
               <Lock aria-hidden className="size-3.5" />
               Powered by Stripe

@@ -11,7 +11,14 @@ import { Loader2 } from "lucide-react"
 
 import { toast } from "@/components/ui/toast"
 
-export function PayButton({ label }: { label: string }) {
+export function PayButton({
+  label,
+  returnTo,
+}: {
+  label: string
+  /** Page to send the user back to after a successful payment. */
+  returnTo?: string
+}) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
@@ -22,7 +29,11 @@ export function PayButton({ label }: { label: string }) {
     try {
       const res = await fetch("/api/checkout_sessions", {
         method: "POST",
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ returnTo }),
       })
       const data = await res.json().catch(() => null)
 
@@ -56,6 +67,9 @@ export function PayButton({ label }: { label: string }) {
     // Native action keeps the flow working without JavaScript; the handler
     // intercepts when JS is available so errors can be shown inline.
     <form action="/api/checkout_sessions" method="POST" onSubmit={handleSubmit}>
+      {returnTo ? (
+        <input type="hidden" name="returnTo" value={returnTo} />
+      ) : null}
       <button
         type="submit"
         disabled={pending}

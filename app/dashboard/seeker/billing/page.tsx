@@ -1,6 +1,6 @@
 // Billing — current plan, application allowance, and the upgrade entry point.
-// Premium is stored on the user document by the payments endpoint, so this
-// page reads it from the API rather than trusting the session snapshot.
+// Premium lives on the user document; if a paid payment is already on record
+// but the flag never landed, this page repairs it on load.
 
 import Link from "next/link"
 import { CheckCircle2, Sparkles, Wallet } from "lucide-react"
@@ -10,6 +10,7 @@ import { getApplicationsCount } from "@/lib/api/applications"
 import { getUserPremiumById } from "@/lib/api/user"
 import { requireRole } from "@/lib/dashboard"
 import { FREE_APPLICATION_LIMIT, PRO_PLAN } from "@/lib/plans"
+import { repairPremiumFromPayments } from "@/lib/premium"
 
 const PERKS = [
   `Unlimited job applications (free plan is capped at ${FREE_APPLICATION_LIMIT})`,
@@ -19,6 +20,10 @@ const PERKS = [
 
 export default async function SeekerBillingPage() {
   const session = await requireRole("seeker")
+
+  // Self-heal: a completed payment whose upgrade was interrupted should not
+  // leave the user stuck on the free limit.
+  await repairPremiumFromPayments(session.user.id)
 
   const [isPremium, appliedCount] = await Promise.all([
     getUserPremiumById(session.user.id),

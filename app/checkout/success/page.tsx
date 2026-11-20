@@ -1,6 +1,6 @@
 // Payment success — receipt + verification. Stripe redirects here with
 // ?session_id=…; we re-read the session server-side, make sure it is paid, and
-// ask the backend to record the payment and upgrade the account.
+// activate Pro for the signed-in owner (idempotent, safe to refresh).
 
 import Link from "next/link"
 import { headers } from "next/headers"
@@ -8,9 +8,10 @@ import { notFound, redirect } from "next/navigation"
 import { ArrowRight, Check, ShieldCheck, TriangleAlert } from "lucide-react"
 
 import { auth } from "@/lib/auth"
-import { verifyCheckoutSession } from "@/lib/api/payments"
 import { PRO_PLAN } from "@/lib/plans"
+import { verifyAndGrantPremium } from "@/lib/premium"
 import { getStripe } from "@/lib/stripe"
+import { RetryVerification } from "./_components/retry-verification"
 
 export const metadata = {
   title: "Payment successful — HireLoop",
@@ -106,23 +107,37 @@ export default async function CheckoutSuccessPage({
   const paidUserId = checkoutSession.metadata?.userId
   if (paidUserId && paidUserId !== appSession.user.id) notFound()
 
-  // Hand the verified session to the backend (records the payment, flips
-  // `premium`). Safe to call again after a refresh — it is idempotent.
-  const verification = await verifyCheckoutSession(session_id)
+  // Verify + activate Pro in this app (same Stripe key and same Mongo database
+  // that the Express API reads). Idempotent, so a refresh is harmless.
+  const verification = await verifyAndGrantPremium(
+    session_id,
+    appSession.user.id
+  )
 
   const paymentIntent =
     typeof checkoutSession.payment_intent === "object"
       ? checkoutSession.payment_intent
       : null
   const transactionId = paymentIntent?.id ?? checkoutSession.id
+  // Stripe amounts are in the smallest currency unit (cents).
   const amount = (
-    checkoutSession.amount_total ?? PRO_PLAN.unitAmount
+    (checkoutSession.amount_total ?? PRO_PLAN.unitAmount) / 100
   ).toLocaleString("en-US", {
     style: "currency",
     currency: checkoutSession.currency || PRO_PLAN.currency,
   })
   const lineItems = checkoutSession.line_items?.data ?? []
   const planName = lineItems[0]?.description || PRO_PLAN.name
+
+  // Checkout remembers which page sent the user here (usually the job they
+  // were blocked on) so they can carry on applying right away.
+  const requestedReturn = checkoutSession.metadata?.returnTo
+  const returnTo =
+    requestedReturn &&
+    requestedReturn.startsWith("/") &&
+    !requestedReturn.startsWith("//")
+      ? requestedReturn
+      : null
 
   return (
     <main className="relative mx-auto w-full max-w-xl px-4 py-12 sm:py-16">
@@ -156,14 +171,17 @@ export default async function CheckoutSuccessPage({
         </p>
 
         {!verification.success ? (
-          <p
+          <div
             role="alert"
             className="mt-6 rounded-lg border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-left text-sm text-amber-200"
           >
-            Payment confirmed, but we could not activate Pro automatically
-            {verification.message ? `: ${verification.message}` : "."} Please
-            refresh this page or contact support.
-          </p>
+            <p>
+              Payment confirmed, but we could not activate Pro automatically
+              {verification.message ? `: ${verification.message}` : "."} Retry
+              the activation below or refresh this page.
+            </p>
+            <RetryVerification sessionId={session_id} />
+          </div>
         ) : null}
 
         {/* Verified session box with receipt details */}
@@ -224,12 +242,21 @@ export default async function CheckoutSuccessPage({
         </div>
 
         <Link
-          href="/dashboard/seeker/applications"
+          href={returnTo ?? "/dashboard/seeker/applications"}
           className="mt-8 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-black transition-colors hover:bg-white/90"
         >
-          Go to My Applications
+          {returnTo ? "Continue applying" : "Go to My Applications"}
           <ArrowRight aria-hidden className="size-4" />
         </Link>
+
+        {returnTo ? (
+          <Link
+            href="/dashboard/seeker/applications"
+            className="mt-4 inline-flex text-sm text-white/50 transition-colors hover:text-white"
+          >
+            Go to My Applications
+          </Link>
+        ) : null}
       </section>
     </main>
   )

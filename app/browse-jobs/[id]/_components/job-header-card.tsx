@@ -6,8 +6,19 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Bookmark, BookmarkCheck, Check, Loader2 } from "lucide-react"
+import { Bookmark, BookmarkCheck, Check, Loader2, Sparkles } from "lucide-react"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { useSession } from "@/lib/auth-client"
 import {
   createApplication,
@@ -15,7 +26,7 @@ import {
   getApplicationsCount,
 } from "@/lib/api/applications"
 import { getUserPremiumById } from "@/lib/api/user"
-import { FREE_APPLICATION_LIMIT } from "@/lib/plans"
+import { FREE_APPLICATION_LIMIT, PRO_PLAN } from "@/lib/plans"
 import type { ApplicationFormData } from "@/lib/types/applications"
 import type { JobDoc } from "@/lib/types/jobs"
 import { toast } from "@/components/ui/toast"
@@ -31,10 +42,43 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
 
   const [applying, setApplying] = useState(false)
   const [applied, setApplied] = useState(false)
+  // Free-plan allowance, loaded once so the page can warn before the user
+  // clicks Apply instead of only failing on submit.
+  const [access, setAccess] = useState<{
+    premium: boolean
+    count: number
+  } | null>(null)
+  const [limitOpen, setLimitOpen] = useState(false)
+
+  const atLimit = Boolean(
+    access && !access.premium && access.count >= FREE_APPLICATION_LIMIT
+  )
+  const remaining =
+    access && !access.premium
+      ? Math.max(0, FREE_APPLICATION_LIMIT - access.count)
+      : null
 
   // Restore the bookmark state after hydration via an external store.
   const savedIds = useSavedJobIds()
   const saved = savedIds.includes(job._id)
+
+  // Load the seeker's plan + application count so "apply" can be honest about
+  // the free limit before the click.
+  useEffect(() => {
+    if (!userId || userRole !== "seeker") return
+
+    let active = true
+    Promise.all([
+      getUserPremiumById(userId),
+      getApplicationsCount(`applicantId=${userId}`),
+    ]).then(([premium, count]) => {
+      if (active) setAccess({ premium, count })
+    })
+
+    return () => {
+      active = false
+    }
+  }, [userId, userRole])
 
   // A seeker who already applied should see "Applied" instead of "Apply Now".
   useEffect(() => {
@@ -59,6 +103,10 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
     })
   }
 
+  // Send the seeker to the upgrade page, remembering which job was blocked so
+  // checkout can explain the limit and return them here afterwards.
+  const upgradeHref = `/checkout?reason=limit&jobId=${job._id}`
+
   const handleApplyNow = async () => {
     if (!user) {
       const redirectTo = encodeURIComponent(`/browse-jobs/${job._id}`)
@@ -80,6 +128,12 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
         title: "Already applied",
         description: "This application is already in your dashboard.",
       })
+      return
+    }
+
+    // Known to be out of free applications — ask for the upgrade right away.
+    if (atLimit) {
+      setLimitOpen(true)
       return
     }
 
@@ -110,14 +164,10 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
         getUserPremiumById(user.id),
         getApplicationsCount(`applicantId=${user.id}`),
       ])
+      setAccess({ premium: isPremium, count: applicationCount })
 
       if (!isPremium && applicationCount >= FREE_APPLICATION_LIMIT) {
-        toast.add({
-          type: "info",
-          title: "Free applications used up",
-          description: `Free accounts can apply to ${FREE_APPLICATION_LIMIT} jobs. Upgrade to Hireloop Pro to keep applying.`,
-        })
-        router.push("/checkout")
+        setLimitOpen(true)
         return
       }
 
@@ -125,6 +175,7 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
 
       if (result?.insertedId) {
         setApplied(true)
+        setAccess((prev) => (prev ? { ...prev, count: prev.count + 1 } : prev))
         toast.add({
           type: "success",
           title: "Application submitted",
@@ -133,12 +184,11 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
         router.refresh()
       } else if (result?.upgrade) {
         // Server-side backstop: the free allowance is exhausted.
-        toast.add({
-          type: "info",
-          title: "Free applications used up",
-          description: result.error,
-        })
-        router.push("/checkout")
+        setAccess((prev) => ({
+          premium: false,
+          count: Math.max(prev?.count ?? 0, FREE_APPLICATION_LIMIT),
+        }))
+        setLimitOpen(true)
       } else if (result?.error) {
         // The backend rejects duplicate applications with a 409.
         setApplied(true)
@@ -154,6 +204,12 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
           description: "Please try again in a moment.",
         })
       }
+    } catch {
+      toast.add({
+        type: "error",
+        title: "Could not submit application",
+        description: "Check your connection and try again.",
+      })
     } finally {
       setApplying(false)
     }
@@ -236,11 +292,73 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
           >
             {applying ? (
               <Loader2 aria-hidden className="size-4 animate-spin" />
+            ) : atLimit ? (
+              <Sparkles aria-hidden className="size-4" />
             ) : null}
-            {applying ? "Applying…" : "Apply Now"}
+            {applying
+              ? "Applying…"
+              : atLimit
+                ? "Upgrade to apply"
+                : "Apply Now"}
           </button>
         )}
       </div>
+
+      {userRole === "seeker" && access && !access.premium ? (
+        remaining === 0 ? (
+          <div className="flex w-full flex-col gap-2.5 rounded-lg border border-[#5C53FE]/35 bg-[#5C53FE]/10 px-4 py-3.5 text-sm text-[#D6D3FF] sm:flex-row sm:items-center">
+            <Sparkles aria-hidden className="size-4 shrink-0 text-[#A6A1FF]" />
+            <p className="flex-1">
+              You&apos;ve used all {FREE_APPLICATION_LIMIT} free applications.
+              Hireloop Pro removes the limit so you can apply to this job and as
+              many others as you like.
+            </p>
+            <Link
+              href={upgradeHref}
+              className="btn-brand inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3.5 text-sm font-semibold text-white transition-colors"
+            >
+              Get Pro — {PRO_PLAN.priceLabel}
+            </Link>
+          </div>
+        ) : remaining === 1 ? (
+          <p className="w-full text-xs text-white/45">
+            1 free application left on the Free plan.{" "}
+            <Link
+              href={upgradeHref}
+              className="text-[#A6A1FF] underline-offset-4 hover:underline"
+            >
+              Upgrade for unlimited applications
+            </Link>
+            .
+          </p>
+        ) : null
+      ) : null}
+
+      <AlertDialog open={limitOpen} onOpenChange={setLimitOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-[#5C53FE]/15 text-[#A6A1FF]">
+              <Sparkles aria-hidden className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Free applications used up</AlertDialogTitle>
+            <AlertDialogDescription>
+              Free accounts can apply to {FREE_APPLICATION_LIMIT} jobs. Upgrade
+              to {PRO_PLAN.name} for {PRO_PLAN.priceLabel} to apply to this job
+              and as many others as you like.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Maybe later</AlertDialogCancel>
+            <AlertDialogAction
+              render={<Link href={upgradeHref} />}
+              nativeButton={false}
+              className="btn-brand font-semibold text-white"
+            >
+              View Pro plan
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   )
 }

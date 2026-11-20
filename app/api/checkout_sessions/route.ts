@@ -11,10 +11,80 @@ import { getStripe } from "@/lib/stripe"
  * browser to Stripe's hosted page.
  *
  * Supports both callers:
- * - `fetch()` from the Pay button (asks for JSON, then assigns `data.url`)
+ * - `fetch()` from the Pay button (asks for JSON, then follows `data.url`)
  * - a plain HTML form POST (falls back to a 303 redirect)
  */
-export async function POST() {
+
+/** Only same-origin relative paths may be used as a post-payment destination. */
+const safeReturnTo = (value: unknown): string | null => {
+  if (typeof value !== "string") return null
+  const path = value.trim()
+  if (!path.startsWith("/") || path.startsWith("//") || path.length > 300) {
+    return null
+  }
+  return path
+}
+
+/** Read `returnTo` from either a JSON fetch body or a no-JS form post. */
+const readReturnTo = async (request: Request) => {
+  const contentType = request.headers.get("content-type") ?? ""
+  try {
+    if (contentType.includes("application/json")) {
+      const body = await request.json()
+      return safeReturnTo(body?.returnTo)
+    }
+    const form = await request.formData()
+    return safeReturnTo(form.get("returnTo"))
+  } catch {
+    return null
+  }
+}
+
+/** The plan exactly as advertised on the checkout page. */
+const builtInLineItem = (): Stripe.Checkout.SessionCreateParams.LineItem => ({
+  price_data: {
+    currency: PRO_PLAN.currency,
+    unit_amount: PRO_PLAN.unitAmount,
+    product_data: {
+      name: PRO_PLAN.name,
+      description: PRO_PLAN.description,
+    },
+  },
+  quantity: 1,
+})
+
+/**
+ * Prefer a dashboard Price when one is configured, but only if it charges the
+ * same amount the page advertises. A stale/mismatched STRIPE_PRICE_ID would
+ * otherwise silently charge a different total than the "$20.00" on screen.
+ */
+const resolveLineItems = async (
+  stripe: Stripe
+): Promise<Stripe.Checkout.SessionCreateParams.LineItem[]> => {
+  const priceId = process.env.STRIPE_PRICE_ID
+  if (!priceId) return [builtInLineItem()]
+
+  try {
+    const price = await stripe.prices.retrieve(priceId)
+    if (
+      price.unit_amount === PRO_PLAN.unitAmount &&
+      price.currency === PRO_PLAN.currency
+    ) {
+      return [{ price: priceId, quantity: 1 }]
+    }
+    console.warn(
+      `[checkout] STRIPE_PRICE_ID ${priceId} is ${price.unit_amount ?? "unknown"} ${price.currency}, expected ${PRO_PLAN.unitAmount} ${PRO_PLAN.currency}. Using the built-in ${PRO_PLAN.priceLabel} plan.`
+    )
+  } catch {
+    console.warn(
+      `[checkout] Could not load STRIPE_PRICE_ID ${priceId}. Using the built-in ${PRO_PLAN.priceLabel} plan.`
+    )
+  }
+
+  return [builtInLineItem()]
+}
+
+export async function POST(request: Request) {
   const headersList = await headers()
   const wantsJson = (headersList.get("accept") ?? "").includes(
     "application/json"
@@ -59,24 +129,9 @@ export async function POST() {
   }
 
   try {
-    // Prefer a dashboard Price when one is configured; otherwise sell the
-    // inline plan so checkout works with just a secret key.
-    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = process
-      .env.STRIPE_PRICE_ID
-      ? [{ price: process.env.STRIPE_PRICE_ID, quantity: 1 }]
-      : [
-          {
-            price_data: {
-              currency: PRO_PLAN.currency,
-              unit_amount: PRO_PLAN.unitAmount,
-              product_data: {
-                name: PRO_PLAN.name,
-                description: PRO_PLAN.description,
-              },
-            },
-            quantity: 1,
-          },
-        ]
+    const returnTo = await readReturnTo(request)
+
+    const lineItems = await resolveLineItems(stripe)
 
     const checkout = await stripe.checkout.sessions.create({
       mode: "payment",
@@ -85,7 +140,10 @@ export async function POST() {
       // Both reference the signed-in user so the success page can upgrade the
       // right account without trusting client input.
       client_reference_id: session.user.id,
-      metadata: { userId: session.user.id },
+      metadata: {
+        userId: session.user.id,
+        ...(returnTo ? { returnTo } : {}),
+      },
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout?canceled=1`,
     })
