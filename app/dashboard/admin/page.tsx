@@ -1,4 +1,6 @@
 import { requireRole } from "@/lib/dashboard"
+import Link from "next/link"
+import { Users } from "lucide-react"
 
 const AdminDashboardPage = async () => {
   const session = await requireRole("admin")
@@ -13,6 +15,13 @@ const AdminDashboardPage = async () => {
         Review users, companies, job listings and payments from the menu on the
         left.
       </p>
+      <Link
+        href="/dashboard/admin/users"
+        className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#5C53FE] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#6D64FF]"
+      >
+        <Users aria-hidden className="size-4" />
+        Manage users
+      </Link>
     </section>
   )
 }

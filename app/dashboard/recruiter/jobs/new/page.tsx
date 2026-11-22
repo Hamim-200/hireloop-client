@@ -6,12 +6,15 @@ import { useRouter } from "next/navigation"
 import { JobForm, type JobFormData } from "@/app/components/JobForm"
 import { createJob } from "@/lib/actions/jobs"
 import { toast } from "@/components/ui/toast"
+import { useSession } from "@/lib/auth-client"
 
 export default function NewJobPage() {
   const router = useRouter()
+  const { data: session } = useSession()
 
   const handleSubmit = async (data: JobFormData) => {
-    const result = await createJob(data)
+    // Store the owner so Manage Jobs can be scoped per recruiter.
+    const result = await createJob(data, session?.user.id)
 
     if (result?.acknowledged) {
       toast.add({

@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { Pencil, Plus, Users } from "lucide-react"
+import { FileText, Pencil, Plus, Users } from "lucide-react"
 import type { JobRow, JobStatus } from "@/lib/types/jobs"
 import {
   formatCompensation,
@@ -10,6 +10,7 @@ import {
   formatPosted,
 } from "@/lib/formatters"
 import { getJobs } from "@/lib/api/jobs"
+import { requireRole } from "@/lib/dashboard"
 import { DeleteJobDialog } from "@/app/components/DeleteJobDialog"
 import { ViewJobDialog } from "@/app/components/ViewJobDialog"
 
@@ -39,7 +40,11 @@ const headingClass =
 const cellClass = "px-3 py-3.5"
 
 export default async function RecruiterJobsPage() {
-  const jobs: JobRow[] = await getJobs()
+  const session = await requireRole("recruiter")
+  // The backend also returns unowned legacy jobs (pre-recruiter scoping).
+  const jobs: JobRow[] = await getJobs(
+    `recruiterId=${encodeURIComponent(session.user.id)}`
+  )
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8">
@@ -238,6 +243,14 @@ export default async function RecruiterJobsPage() {
                     {/* Actions */}
                     <td className={cn(cellClass, "px-5")}>
                       <div className="flex items-center gap-1">
+                        <Link
+                          href={`/dashboard/recruiter/jobs/${job._id}/applications`}
+                          aria-label={`View applications for ${job.title}`}
+                          title="View applications"
+                          className={iconButtonClass}
+                        >
+                          <FileText aria-hidden className="size-4" />
+                        </Link>
                         <ViewJobDialog job={job} />
                         <Link
                           href={`/dashboard/recruiter/jobs/${job._id}/edit`}

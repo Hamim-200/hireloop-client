@@ -26,6 +26,10 @@ export type JobFormData = {
 // Saved document: form fields + server-owned bookkeeping.
 export type JobDoc = JobFormData & {
   _id: string
+  /** better-auth id of the recruiter who posted the job (older jobs lack it). */
+  recruiterId?: string
+  /** Reserved for the company-profile flow. */
+  companyId?: string
   applicants?: number
   status?: JobStatus
   /** ISO date the job was published at (set by the backend on create). */
@@ -35,6 +39,8 @@ export type JobDoc = JobFormData & {
 /** Table/list row: server-owned fields are always present on stored jobs. */
 export type JobRow = JobFormData & {
   _id: string
+  recruiterId?: string
+  companyId?: string
   applicants: number
   status: JobStatus
   /** ISO date the job was published at (set by the backend on create). */
