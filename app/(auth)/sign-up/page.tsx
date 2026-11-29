@@ -4,6 +4,7 @@ import * as React from "react"
 
 import { AuthForm, AuthFormData } from "@/components/auth/auth-form"
 import { authClient } from "@/lib/auth-client"
+import { dashboardHomeFor } from "@/lib/dashboard-home"
 import { useRouter } from "next/navigation"
 
 export default function SignUpPage() {
@@ -18,7 +19,6 @@ export default function SignUpPage() {
       email: data.email,
       password: data.password,
       image: data.image,
-      callbackURL: "/",
       // Admin accounts are provisioned separately and rejected server-side.
       role: data.role,
     })
@@ -29,9 +29,10 @@ export default function SignUpPage() {
       return
     }
 
-    // Refresh so server components pick up the new session cookie, then navigate.
+    // Refresh so server components pick up the new session cookie, then land
+    // on the dashboard that matches the role picked at sign-up.
     router.refresh()
-    router.push("/")
+    router.push(dashboardHomeFor(data.role))
   }
 
   return <AuthForm mode="signup" onSubmit={handleSignUp} error={error} />

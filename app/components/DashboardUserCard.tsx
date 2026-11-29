@@ -1,5 +1,11 @@
-import Image from "next/image"
+"use client"
 
+import Image from "next/image"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { LogOut } from "lucide-react"
+
+import { signOut } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
 type Role = "seeker" | "recruiter" | "admin"
@@ -25,81 +31,112 @@ type DashboardUser = {
 }
 
 /**
- * Boxed signed-in user summary — avatar, name, email and role. Used in the
- * dashboard top bar and the sidebar footer so both stay visually consistent.
+ * The single signed-in user card for the dashboard. It lives at the top of the
+ * sidebar and is the only place account details are shown, so the dashboard
+ * never renders duplicate user info.
  */
 export function DashboardUserCard({
   user,
-  variant = "compact",
   className,
 }: {
   user: DashboardUser
-  /** "panel" fills the sidebar footer; "compact" sits in the top bar. */
-  variant?: "compact" | "panel"
   className?: string
 }) {
+  const router = useRouter()
+  const [signingOut, setSigningOut] = useState(false)
+
   const role: Role = user.role ?? "seeker"
   const initial = user.name?.trim().charAt(0).toUpperCase() || "?"
-  const isPanel = variant === "panel"
+
+  async function handleSignOut() {
+    if (signingOut) return
+    setSigningOut(true)
+    try {
+      await signOut()
+    } finally {
+      router.replace("/sign-in")
+      router.refresh()
+      setSigningOut(false)
+    }
+  }
 
   return (
     <div
       className={cn(
-        "relative flex items-center gap-3 overflow-hidden rounded-xl border border-white/10",
-        "bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-2.5",
-        "shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_30px_-18px_rgba(0,0,0,0.9)]",
-        isPanel ? "w-full" : "max-w-[280px] min-w-0",
+        "group/user relative overflow-hidden rounded-2xl border border-white/[0.09]",
+        "bg-gradient-to-br from-[#5C53FE]/[0.13] via-[#181820] to-[#111113]",
+        "p-3.5 shadow-[0_8px_30px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.06)]",
+        "transition-all duration-300 hover:border-[#5C53FE]/30 hover:shadow-[0_8px_30px_rgba(92,83,254,0.09)]",
         className
       )}
     >
-      {/* Soft brand glow, purely decorative. */}
+      {/* Decorative brand glow. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -top-8 -right-8 size-20 rounded-full bg-[#5C53FE]/20 blur-2xl"
+        className="pointer-events-none absolute -top-12 -right-8 size-32 rounded-full bg-[#5C53FE]/20 blur-3xl transition-opacity duration-300 group-hover/user:bg-[#5C53FE]/30"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-12 -left-10 size-28 rounded-full bg-indigo-400/[0.07] blur-3xl"
       />
 
-      {user.image ? (
-        <Image
-          src={user.image}
-          alt=""
-          width={40}
-          height={40}
-          unoptimized
-          className="relative size-10 shrink-0 rounded-full object-cover ring-2 ring-[#5C53FE]/30"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-[#5C53FE]/15 text-sm font-semibold text-[#8B85FF] ring-2 ring-[#5C53FE]/30"
-        >
-          {initial}
-        </span>
-      )}
-
-      <div className="relative flex min-w-0 flex-1 flex-col leading-tight">
-        <span className="truncate text-sm font-semibold text-[#EDEDEF]">
-          {user.name || "HireLoop user"}
-        </span>
-        {user.email ? (
-          <span className="mt-0.5 truncate text-[11px] text-white/45">
-            {user.email}
+      <div className="relative flex min-w-0 items-center gap-3">
+        {user.image ? (
+          <Image
+            src={user.image}
+            alt=""
+            width={42}
+            height={42}
+            unoptimized
+            className="size-10 shrink-0 rounded-xl object-cover ring-2 ring-[#5C53FE]/30 ring-offset-2 ring-offset-[#17171D] transition-transform duration-300 group-hover/user:scale-105"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5C53FE]/30 to-[#5C53FE]/10 text-sm font-bold text-[#C0BCFF] ring-2 ring-[#5C53FE]/30 ring-offset-2 ring-offset-[#17171D]"
+          >
+            {initial}
           </span>
-        ) : null}
-        <span className="mt-1.5 flex min-w-0 items-center gap-1.5">
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col justify-center leading-tight">
+          <span className="truncate text-[13px] font-semibold tracking-tight text-white">
+            {user.name || "HireLoop user"}
+          </span>
+          {user.email ? (
+            <span className="mt-1 truncate text-[11px] text-white/40">
+              {user.email}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="relative mt-3.5 flex min-w-0 items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
+        <span className="flex min-w-0 items-center gap-1.5">
           <span
             className={cn(
-              "inline-flex h-[18px] items-center rounded-full border px-1.5 text-[10px] font-semibold tracking-wide uppercase",
+              "inline-flex h-[21px] items-center rounded-md border px-2 text-[9px] font-bold tracking-[0.08em] uppercase",
               ROLE_STYLES[role]
             )}
           >
             {ROLE_LABELS[role]}
           </span>
           {user.premium ? (
-            <span className="inline-flex h-[18px] items-center rounded-full border border-[#5C53FE]/40 bg-[#5C53FE]/20 px-1.5 text-[10px] font-semibold tracking-wide text-[#C7C4FF] uppercase">
+            <span className="inline-flex h-[21px] items-center rounded-md border border-[#5C53FE]/35 bg-gradient-to-r from-[#5C53FE]/25 to-indigo-400/10 px-2 text-[9px] font-bold tracking-[0.1em] text-[#C7C4FF] uppercase">
               Pro
             </span>
           ) : null}
         </span>
+
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 text-[10px] font-semibold text-white/50 shadow-sm transition-all duration-200 hover:border-red-400/25 hover:bg-red-400/10 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-[#5C53FE]/60 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <LogOut aria-hidden className="size-3.5" />
+          {signingOut ? "Signing out…" : "Sign out"}
+        </button>
       </div>
     </div>
   )

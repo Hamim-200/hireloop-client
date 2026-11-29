@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import Link from "next/link"
 
 import JobCard from "@/app/components/JobCard"
+import { PageHeader } from "@/components/dashboard/page-shell"
 import { useSavedJobIds } from "@/lib/saved-jobs"
 import type { JobRow } from "@/lib/types/jobs"
 
@@ -16,15 +17,11 @@ export function SavedJobsList({ jobs }: { jobs: readonly JobRow[] }) {
 
   return (
     <div>
-      <header className="mb-6">
-        <h1 className="font-heading text-[22px] font-semibold tracking-[-0.02em] text-[#EDEDEF]">
-          Saved Jobs
-        </h1>
-        <p className="mt-1 text-[13px] text-white/50">
-          Bookmarks you saved while browsing the job board. Only this browser
-          keeps them.
-        </p>
-      </header>
+      <PageHeader
+        overline="Job Seeker"
+        title="Saved Jobs"
+        subtitle="Bookmarks you saved while browsing the job board. Only this browser keeps them."
+      />
 
       {savedJobs.length > 0 ? (
         <ul className="flex list-none flex-col gap-3">

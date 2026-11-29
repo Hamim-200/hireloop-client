@@ -21,6 +21,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { formatRelativeTime } from "@/lib/formatters"
+import { PageHeader } from "@/components/dashboard/page-shell"
 import { StatusPill } from "@/components/shared/status-pill"
 import type {
   ApplicationRow,
@@ -118,58 +119,56 @@ export function ApplicationsBoard({
   return (
     <div>
       {/* Page header + right-side controls */}
-      <header className="flex flex-wrap items-end justify-between gap-4 print:hidden">
-        <div>
-          <h1 className="font-heading text-[22px] font-semibold tracking-[-0.02em] text-[#EDEDEF]">
-            My Applications
-          </h1>
-          <p className="mt-1 text-[13px] text-white/50">
-            Track your job applications and interview progress in real-time.
-          </p>
-        </div>
+      <div className="print:hidden">
+        <PageHeader
+          overline="Job Seeker"
+          title="My Applications"
+          subtitle="Track your job applications and interview progress in real-time."
+          action={
+            <div className="flex items-center gap-3">
+              {/* Active / Archived segmented toggle */}
+              <div
+                role="tablist"
+                aria-label="Filter applications"
+                className="flex rounded-lg border border-white/10 bg-white/[0.04] p-1"
+              >
+                {(["active", "archived"] as const).map((value) => {
+                  const total = value === "active" ? activeCount : archivedCount
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === value}
+                      onClick={() => setTab(value)}
+                      className={cn(
+                        "h-8 rounded-md px-3 text-[13px] transition-colors",
+                        tab === value
+                          ? "bg-white/[0.08] text-[#EDEDEF]"
+                          : "text-white/50 hover:text-[#EDEDEF]"
+                      )}
+                    >
+                      {value === "active" ? "Active" : "Archived"} ({total})
+                    </button>
+                  )
+                })}
+              </div>
 
-        <div className="flex items-center gap-3">
-          {/* Active / Archived segmented toggle */}
-          <div
-            role="tablist"
-            aria-label="Filter applications"
-            className="flex rounded-lg border border-white/10 bg-white/[0.04] p-1"
-          >
-            {(["active", "archived"] as const).map((value) => {
-              const total = value === "active" ? activeCount : archivedCount
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === value}
-                  onClick={() => setTab(value)}
-                  className={cn(
-                    "h-8 rounded-md px-3 text-[13px] transition-colors",
-                    tab === value
-                      ? "bg-white/[0.08] text-[#EDEDEF]"
-                      : "text-white/50 hover:text-[#EDEDEF]"
-                  )}
-                >
-                  {value === "active" ? "Active" : "Archived"} ({total})
-                </button>
-              )
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleExport}
-            className={cn(
-              "flex h-[38px] items-center gap-2 rounded-lg bg-white px-4 text-[13px] font-medium text-[#0B0B0C] transition-colors hover:bg-white/90",
-              cardShadow
-            )}
-          >
-            <Download aria-hidden className="size-3.5" />
-            Export PDF
-          </button>
-        </div>
-      </header>
+              <button
+                type="button"
+                onClick={handleExport}
+                className={cn(
+                  "flex h-[38px] items-center gap-2 rounded-lg bg-white px-4 text-[13px] font-medium text-[#0B0B0C] transition-colors hover:bg-white/90",
+                  cardShadow
+                )}
+              >
+                <Download aria-hidden className="size-3.5" />
+                Export PDF
+              </button>
+            </div>
+          }
+        />
+      </div>
 
       {/* Stats bento */}
       <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">

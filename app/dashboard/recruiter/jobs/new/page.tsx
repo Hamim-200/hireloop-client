@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { JobForm, type JobFormData } from "@/app/components/JobForm"
+import { PageContainer, PageHeader } from "@/components/dashboard/page-shell"
 import { createJob } from "@/lib/actions/jobs"
 import { FREE_JOB_LIMIT } from "@/lib/plans"
 import { toast } from "@/components/ui/toast"
@@ -47,9 +48,9 @@ export default function NewJobPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-0">
+    <PageContainer>
       {/* Breadcrumb */}
-      <nav className="mb-4 flex items-center gap-2 text-sm">
+      <nav className="mb-5 flex items-center gap-2 text-sm">
         <Link
           href="/dashboard/recruiter/jobs"
           className="text-white/40 transition-colors hover:text-white/70"
@@ -62,22 +63,16 @@ export default function NewJobPage() {
         <span className="text-white/80">New listing</span>
       </nav>
 
-      {/* Page heading */}
-      <header className="mb-8">
-        <h1 className="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-white">
-          Post a New Job
-        </h1>
-        <p className="mt-1.5 text-sm text-white/60">
-          Fill in the position specifications to attract qualified talent across
-          our network.
-        </p>
-      </header>
+      <PageHeader
+        title="Post a New Job"
+        subtitle="Fill in the position specifications to attract qualified talent across our network."
+      />
 
       <JobForm
         submitLabel="Publish Job"
         cancelHref="/dashboard/recruiter/jobs"
         onSubmit={handleSubmit}
       />
-    </div>
+    </PageContainer>
   )
 }

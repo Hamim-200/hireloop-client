@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { PageContainer, PageHeader } from "@/components/dashboard/page-shell"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { FileText, Pencil, Plus, Users } from "lucide-react"
@@ -45,9 +46,9 @@ export default async function RecruiterJobsPage() {
   const jobs: JobRow[] = await getMyJobs()
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
+    <PageContainer width="wide">
       {/* Breadcrumb */}
-      <nav className="mb-6 flex items-center gap-2 text-sm">
+      <nav className="mb-5 flex items-center gap-2 text-sm">
         <span className="text-white/50">Manage Jobs</span>
         <span aria-hidden className="text-white/30">
           /
@@ -55,25 +56,19 @@ export default async function RecruiterJobsPage() {
         <span className="text-white/90">Job Listings &amp; Postings</span>
       </nav>
 
-      {/* Page heading + primary action */}
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-white">
-            Manage Job Posts
-          </h1>
-          <p className="text-sm text-white/60">
-            Review live listings, monitor applicants, and update job details
-            across your organization.
-          </p>
-        </div>
-        <Link
-          href="/dashboard/recruiter/jobs/new"
-          className={cn(buttonVariants(), "bg-[#5C53FE] hover:bg-[#6D64FF]")}
-        >
-          <Plus aria-hidden />
-          New Job Post
-        </Link>
-      </header>
+      <PageHeader
+        title="Manage Job Posts"
+        subtitle="Review live listings, monitor applicants, and update job details across your organization."
+        action={
+          <Link
+            href="/dashboard/recruiter/jobs/new"
+            className={cn(buttonVariants(), "bg-[#5C53FE] hover:bg-[#6D64FF]")}
+          >
+            <Plus aria-hidden />
+            New Job Post
+          </Link>
+        }
+      />
 
       {/* Postings table — columns collapse away on smaller screens instead of scrolling */}
       <section className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
@@ -267,6 +262,6 @@ export default async function RecruiterJobsPage() {
           </div>
         )}
       </section>
-    </div>
+    </PageContainer>
   )
 }

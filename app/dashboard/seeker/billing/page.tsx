@@ -5,7 +5,7 @@
 import Link from "next/link"
 import { CheckCircle2, Sparkles, Wallet } from "lucide-react"
 
-import { PageContainer } from "@/components/dashboard/page-shell"
+import { PageContainer, PageHeader } from "@/components/dashboard/page-shell"
 import { getApplicationsCount } from "@/lib/api/applications"
 import { getUserPremiumById } from "@/lib/api/user"
 import { requireRole } from "@/lib/dashboard"
@@ -36,17 +36,11 @@ export default async function SeekerBillingPage() {
 
   return (
     <PageContainer width="narrow">
-      <header className="mb-8">
-        <p className="text-xs font-medium tracking-wide text-[#8B85FF] uppercase">
-          Billing
-        </p>
-        <h1 className="mt-1 font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.02em] text-white">
-          Plan &amp; usage
-        </h1>
-        <p className="mt-1.5 text-sm text-white/60">
-          See your current plan and upgrade when you need more applications.
-        </p>
-      </header>
+      <PageHeader
+        overline="Billing"
+        title="Plan & usage"
+        subtitle="See your current plan and upgrade when you need more applications."
+      />
 
       <section className="surface-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
