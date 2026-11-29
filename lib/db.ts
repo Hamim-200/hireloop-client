@@ -8,6 +8,12 @@ import { MongoClient } from "mongodb"
 // reads back on its next request.
 const uri = process.env.BETTER_AUTH_DB_URI as string
 
+if (!uri) {
+  throw new Error(
+    "BETTER_AUTH_DB_URI is not set. Add it to .env (or your hosting provider's environment variables) — see .env.example."
+  )
+}
+
 const globalForMongo = globalThis as unknown as {
   hireloopMongoClient?: MongoClient
 }

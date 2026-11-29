@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { getJob } from "@/lib/api/jobs"
+import { requireRole } from "@/lib/dashboard"
 import { EditJobForm } from "./EditJobForm"
 
 type EditJobPageProps = {
@@ -10,10 +11,13 @@ type EditJobPageProps = {
 }
 
 const EditJobPage = async ({ params }: EditJobPageProps) => {
+  const session = await requireRole("recruiter")
   const { id } = await params
   const job = await getJob(id)
 
   if (!job) notFound()
+  // Recruiters may only edit their own posts.
+  if (job.recruiterId !== session.user.id) notFound()
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-0">

@@ -25,7 +25,6 @@ import {
   getApplications,
   getApplicationsCount,
 } from "@/lib/api/applications"
-import { getUserPremiumById } from "@/lib/api/user"
 import { FREE_APPLICATION_LIMIT, PRO_PLAN } from "@/lib/plans"
 import type { ApplicationFormData } from "@/lib/types/applications"
 import type { JobDoc } from "@/lib/types/jobs"
@@ -62,23 +61,21 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
   const savedIds = useSavedJobIds()
   const saved = savedIds.includes(job._id)
 
-  // Load the seeker's plan + application count so "apply" can be honest about
-  // the free limit before the click.
+  // Load the seeker's application count so "apply" can be honest about the
+  // free limit before the click. Premium comes from the signed-in session, so
+  // the page never calls the API from the browser.
   useEffect(() => {
     if (!userId || userRole !== "seeker") return
 
     let active = true
-    Promise.all([
-      getUserPremiumById(userId),
-      getApplicationsCount(`applicantId=${userId}`),
-    ]).then(([premium, count]) => {
-      if (active) setAccess({ premium, count })
+    getApplicationsCount(`applicantId=${userId}`).then((count) => {
+      if (active) setAccess({ premium: Boolean(user?.premium), count })
     })
 
     return () => {
       active = false
     }
-  }, [userId, userRole])
+  }, [userId, userRole, user?.premium])
 
   // A seeker who already applied should see "Applied" instead of "Apply Now".
   useEffect(() => {
@@ -158,12 +155,12 @@ export function JobHeaderCard({ job }: { job: JobDoc }) {
     setApplying(true)
     try {
       // Free accounts may apply a limited number of times; premium accounts
-      // are unlimited. Checked server data before the write so the gate
-      // cannot be bypassed from the client.
-      const [isPremium, applicationCount] = await Promise.all([
-        getUserPremiumById(user.id),
-        getApplicationsCount(`applicantId=${user.id}`),
-      ])
+      // are unlimited. Premium is read from the session and the count from the
+      // token-scoped server action, so neither can be spoofed in the browser.
+      const applicationCount = await getApplicationsCount(
+        `applicantId=${user.id}`
+      )
+      const isPremium = Boolean(user.premium)
       setAccess({ premium: isPremium, count: applicationCount })
 
       if (!isPremium && applicationCount >= FREE_APPLICATION_LIMIT) {

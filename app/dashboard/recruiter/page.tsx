@@ -1,16 +1,11 @@
-import { requireRole } from "@/lib/dashboard"
+import { redirect } from "next/navigation"
 
-// Reference-repo parity route (/dashboard/recruiter). The sidebar routes
-// Dashboard to the misspelled /dashboard/recrutier (kept per AGENTS.md), so
-// this page is only reached by typing the URL directly.
-const RecruiterDashboardPage = async () => {
-  await requireRole("recruiter")
-
-  return (
-    <div>
-      <h2>Recruiter dashboard</h2>
-    </div>
-  )
+// The recruiter dashboard home is served from the intentionally misspelled
+// `/dashboard/recrutier` URL (see AGENTS.md). Keep this correctly spelled
+// alias working for anyone who types it, but send them to the real page so
+// there is only one dashboard to maintain.
+const RecruiterDashboardAliasPage = () => {
+  redirect("/dashboard/recrutier")
 }
 
-export default RecruiterDashboardPage
+export default RecruiterDashboardAliasPage

@@ -23,8 +23,8 @@ export default async function JobApplicationsPage({
 
   const job = await getJob(id)
   if (!job) notFound()
-  // Older jobs have no owner  - keep those reviewable by any recruiter.
-  if (job.recruiterId && job.recruiterId !== session.user.id) notFound()
+  // Only the recruiter who posted this job may review its applicants.
+  if (job.recruiterId !== session.user.id) notFound()
 
   const applications = await getApplications(`jobId=${encodeURIComponent(id)}`)
 

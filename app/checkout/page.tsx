@@ -13,12 +13,8 @@ import {
 } from "lucide-react"
 
 import { auth } from "@/lib/auth"
-import { FREE_APPLICATION_LIMIT, PRO_PLAN } from "@/lib/plans"
+import { FREE_APPLICATION_LIMIT, FREE_JOB_LIMIT, PRO_PLAN } from "@/lib/plans"
 import { PayButton } from "./_components/pay-button"
-
-export const metadata = {
-  title: "Checkout — HireLoop",
-}
 
 const ERROR_MESSAGES: Record<string, string> = {
   "not-configured":
@@ -26,10 +22,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   checkout: "We could not start the checkout. Please try again.",
 }
 
-const PERKS = [
+const SEEKER_PERKS = [
   `Unlimited job applications (free plan is capped at ${FREE_APPLICATION_LIMIT})`,
   "Priority placement in recruiter search",
   "Early access to new job posts",
+] as const
+
+const RECRUITER_PERKS = [
+  `Unlimited job posts (free plan is capped at ${FREE_JOB_LIMIT})`,
+  "Priority placement for your job listings",
+  "Early access to new candidate tools",
 ] as const
 
 export default async function CheckoutPage({
@@ -45,9 +47,13 @@ export default async function CheckoutPage({
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) redirect("/sign-in?redirectTo=/checkout")
 
+  const isRecruiter = session.user.role === "recruiter"
+
   // Already upgraded — don't charge twice.
-  if (session.user.role === "seeker" && session.user.premium) {
-    redirect("/dashboard/seeker/billing")
+  if (session.user.premium) {
+    redirect(
+      isRecruiter ? "/dashboard/recruiter/jobs" : "/dashboard/seeker/billing"
+    )
   }
 
   const { canceled, error, reason, jobId: rawJobId } = await searchParams
@@ -56,10 +62,19 @@ export default async function CheckoutPage({
     : null
 
   // The apply gate passes the job it interrupted so the user can go straight
-  // back after upgrading. Anything else falls back to the job board.
+  // back after upgrading. Anything else falls back to the right dashboard.
   const jobId = rawJobId && /^[a-f0-9]{24}$/i.test(rawJobId) ? rawJobId : null
-  const backHref = jobId ? `/browse-jobs/${jobId}` : "/browse-jobs"
-  const blockedByLimit = reason === "limit"
+  const backHref = isRecruiter
+    ? "/dashboard/recruiter/jobs"
+    : jobId
+      ? `/browse-jobs/${jobId}`
+      : "/browse-jobs"
+  const blockedByJobLimit = isRecruiter && reason === "job-limit"
+  const blockedByApplicationLimit = !isRecruiter && reason === "limit"
+  const perks = isRecruiter ? RECRUITER_PERKS : SEEKER_PERKS
+  const planDescription = isRecruiter
+    ? "Unlimited job posts and priority listing visibility"
+    : PRO_PLAN.description
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
@@ -68,7 +83,11 @@ export default async function CheckoutPage({
         className="inline-flex items-center gap-2 text-sm text-white/50 transition-colors hover:text-white"
       >
         <ArrowLeft aria-hidden className="size-4" />
-        {jobId ? "Back to the job" : "Back to jobs"}
+        {isRecruiter
+          ? "Back to Manage Jobs"
+          : jobId
+            ? "Back to the job"
+            : "Back to jobs"}
       </Link>
 
       <header className="mt-5">
@@ -84,7 +103,26 @@ export default async function CheckoutPage({
         </p>
       </header>
 
-      {blockedByLimit ? (
+      {blockedByJobLimit ? (
+        <div
+          role="status"
+          className="mt-6 flex items-start gap-3 rounded-lg border border-[#5C53FE]/35 bg-[#5C53FE]/10 px-4 py-3.5 text-sm text-[#D6D3FF]"
+        >
+          <Sparkles
+            aria-hidden
+            className="mt-0.5 size-4 shrink-0 text-[#A6A1FF]"
+          />
+          <p>
+            <span className="font-medium text-white">
+              You&apos;ve used all {FREE_JOB_LIMIT} free job posts.
+            </span>{" "}
+            Hireloop Pro removes the limit, so you can publish as many listings
+            as you need.
+          </p>
+        </div>
+      ) : null}
+
+      {blockedByApplicationLimit ? (
         <div
           role="status"
           className="mt-6 flex items-start gap-3 rounded-lg border border-[#5C53FE]/35 bg-[#5C53FE]/10 px-4 py-3.5 text-sm text-[#D6D3FF]"
@@ -134,9 +172,7 @@ export default async function CheckoutPage({
               <h2 className="font-heading text-lg font-semibold text-white">
                 {PRO_PLAN.name}
               </h2>
-              <p className="mt-1 text-sm text-white/50">
-                {PRO_PLAN.description}
-              </p>
+              <p className="mt-1 text-sm text-white/50">{planDescription}</p>
             </div>
             <p className="text-lg font-semibold whitespace-nowrap text-white">
               {PRO_PLAN.priceLabel}
@@ -182,7 +218,13 @@ export default async function CheckoutPage({
           <div className="mt-auto pt-6">
             <PayButton
               label={`Checkout ${PRO_PLAN.priceLabel}`}
-              returnTo={jobId ? `/browse-jobs/${jobId}` : "/browse-jobs"}
+              returnTo={
+                isRecruiter
+                  ? "/dashboard/recruiter/jobs"
+                  : jobId
+                    ? `/browse-jobs/${jobId}`
+                    : "/browse-jobs"
+              }
             />
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-white/40">
               <Lock aria-hidden className="size-3.5" />
@@ -198,7 +240,7 @@ export default async function CheckoutPage({
           What you unlock
         </h2>
         <ul className="mt-4 flex list-none flex-col gap-2.5">
-          {PERKS.map((perk) => (
+          {perks.map((perk) => (
             <li
               key={perk}
               className="flex items-start gap-2.5 text-sm text-white/60"

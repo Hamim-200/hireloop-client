@@ -120,11 +120,13 @@ export async function POST(request: Request) {
   }
 
   // Already upgraded — don't create a second payment.
-  if (session.user.role === "seeker" && session.user.premium) {
+  if (session.user.premium) {
     return fail(
       409,
       "You're already on Hireloop Pro.",
-      "/dashboard/seeker/billing"
+      session.user.role === "recruiter"
+        ? "/dashboard/recruiter/jobs"
+        : "/dashboard/seeker/billing"
     )
   }
 

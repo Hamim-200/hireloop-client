@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Eye, EyeOff, Lock, Mail, Shield, User, Users } from "lucide-react"
+import { Eye, EyeOff, ImagePlus, Lock, Mail, User, Users } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -18,7 +18,44 @@ export type AuthFormData = {
   password: string
   name?: string
   role?: UserRole
+  /** Compressed data URL stored in better-auth's built-in `user.image`. */
+  image?: string
 }
+
+const AVATAR_SIZE = 256
+
+/** Centre-crop + downscale an uploaded avatar into a small data URL. */
+const resizeImage = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new window.Image()
+
+    img.onload = () => {
+      try {
+        const side = Math.min(img.width, img.height)
+        const sx = (img.width - side) / 2
+        const sy = (img.height - side) / 2
+        const canvas = document.createElement("canvas")
+        canvas.width = AVATAR_SIZE
+        canvas.height = AVATAR_SIZE
+        const ctx = canvas.getContext("2d")
+        if (!ctx) throw new Error("Canvas is unavailable")
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE)
+        resolve(canvas.toDataURL("image/jpeg", 0.82))
+      } catch (error) {
+        reject(error)
+      } finally {
+        URL.revokeObjectURL(url)
+      }
+    }
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error("Could not read that image"))
+    }
+
+    img.src = url
+  })
 
 const COPY = {
   signin: {
@@ -46,6 +83,8 @@ const inputClass =
 const labelClass = "mb-1.5 block text-left text-sm text-white/60"
 
 // Sign-up role picker — values match better-auth's `role` field in lib/auth.ts.
+// Admin is intentionally absent: the admin account is provisioned separately
+// and can only sign in, never be created from the public form.
 const ROLES: {
   value: UserRole
   label: string
@@ -53,7 +92,6 @@ const ROLES: {
 }[] = [
   { value: "seeker", label: "Job Seeker", icon: Users },
   { value: "recruiter", label: "Recruiter", icon: User },
-  { value: "admin", label: "Admin", icon: Shield },
 ]
 
 const rolePillClass =
@@ -80,22 +118,54 @@ export function AuthForm({
     role: "seeker",
   })
   const [showPassword, setShowPassword] = React.useState(false)
+  const [imageError, setImageError] = React.useState<string | null>(null)
 
   const setField =
     (field: keyof AuthFormData) =>
     (event: React.ChangeEvent<HTMLInputElement>) =>
       setValues((prev) => ({ ...prev, [field]: event.target.value }))
 
+  const handleImageChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0]
+    // Reset so picking the same file again still fires onChange.
+    event.target.value = ""
+    if (!file) return
+
+    setImageError(null)
+
+    if (!file.type.startsWith("image/")) {
+      setImageError("Choose an image file (PNG, JPG or WebP).")
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setImageError("Choose an image smaller than 10 MB.")
+      return
+    }
+
+    try {
+      const image = await resizeImage(file)
+      setValues((prev) => ({ ...prev, image }))
+    } catch {
+      setImageError("Could not read that image. Try another file.")
+    }
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    // Collect the form data; wire this into better-auth later.
     const data: AuthFormData = {
       email: values.email,
       password: values.password,
-      ...(isSignup ? { name: values.name, role: values.role } : {}),
+      ...(isSignup
+        ? {
+            name: values.name,
+            role: values.role,
+            image: values.image || undefined,
+          }
+        : {}),
     }
-    console.log(`${mode} form data:`, data)
     onSubmit?.(data)
   }
 
@@ -143,6 +213,65 @@ export function AuthForm({
               })}
             </div>
           </fieldset>
+        ) : null}
+
+        {copy.showName ? (
+          <div>
+            <span className={labelClass}>
+              Profile photo <span className="text-white/30">(optional)</span>
+            </span>
+            <div className="flex items-center gap-3">
+              <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/[0.04]">
+                {values.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- data URL, no optimizer needed
+                  <img
+                    src={values.image}
+                    alt=""
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <ImagePlus aria-hidden className="size-5 text-white/40" />
+                )}
+              </span>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label
+                  htmlFor="image"
+                  className="inline-flex h-9 w-fit cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-sm text-white/70 transition-colors hover:border-white/20 hover:text-white"
+                >
+                  <ImagePlus aria-hidden className="size-4" />
+                  {values.image ? "Change photo" : "Upload photo"}
+                </label>
+                <input
+                  id="image"
+                  name="image"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="sr-only"
+                />
+                {values.image ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValues((prev) => ({ ...prev, image: undefined }))
+                    }
+                    className="w-fit text-left text-xs text-white/40 transition-colors hover:text-white"
+                  >
+                    Remove photo
+                  </button>
+                ) : (
+                  <p className="text-xs text-white/40">
+                    PNG, JPG or WebP — square images look best.
+                  </p>
+                )}
+              </div>
+            </div>
+            {imageError ? (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {imageError}
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         {copy.showName ? (

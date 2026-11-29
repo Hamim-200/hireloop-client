@@ -5,16 +5,35 @@ import { useRouter } from "next/navigation"
 
 import { JobForm, type JobFormData } from "@/app/components/JobForm"
 import { createJob } from "@/lib/actions/jobs"
+import { FREE_JOB_LIMIT } from "@/lib/plans"
 import { toast } from "@/components/ui/toast"
-import { useSession } from "@/lib/auth-client"
 
 export default function NewJobPage() {
   const router = useRouter()
-  const { data: session } = useSession()
 
   const handleSubmit = async (data: JobFormData) => {
-    // Store the owner so Manage Jobs can be scoped per recruiter.
-    const result = await createJob(data, session?.user.id)
+    // The API records the owner from the verified session token.
+    const result = await createJob(data)
+
+    // Free recruiters hit the 3-post allowance — send them to upgrade.
+    if (!result.ok) {
+      if (result.upgrade) {
+        toast.add({
+          type: "warning",
+          title: "Free plan limit reached",
+          description: `Free accounts can post ${FREE_JOB_LIMIT} jobs. Upgrade to Hireloop Pro for unlimited posts.`,
+        })
+        router.push("/checkout?reason=job-limit")
+        return
+      }
+
+      toast.add({
+        type: "error",
+        title: "Could not create job",
+        description: result.error ?? "Something went wrong. Please try again.",
+      })
+      return
+    }
 
     if (result?.acknowledged) {
       toast.add({

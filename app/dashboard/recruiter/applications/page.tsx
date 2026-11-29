@@ -4,18 +4,18 @@
 // dashboard/recruiter/jobs/[id]/applications.
 
 import { PageContainer, PageHeader } from "@/components/dashboard/page-shell"
+import { getMyJobs } from "@/lib/actions/jobs"
 import { getApplications } from "@/lib/api/applications"
-import { getJobs } from "@/lib/api/jobs"
 import { requireRole } from "@/lib/dashboard"
 import { RecruiterApplicationsBoard } from "./_components/recruiter-applications-board"
 
 export default async function RecruiterApplicationsPage() {
-  const session = await requireRole("recruiter")
-  const query = `recruiterId=${encodeURIComponent(session.user.id)}`
-
+  await requireRole("recruiter")
+  // Both endpoints are token-scoped: the API only returns this recruiter's
+  // jobs and the applications submitted to those jobs.
   const [jobs, applications] = await Promise.all([
-    getJobs(query),
-    getApplications(query),
+    getMyJobs(),
+    getApplications(),
   ])
 
   return (

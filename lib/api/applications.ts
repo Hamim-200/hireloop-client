@@ -1,3 +1,12 @@
+"use server"
+
+// Applications data access (part 6): every call carries the signed-in
+// session's bearer token, and the Express API scopes results by that token's
+// role (seekers see only their own applications, recruiters only their jobs).
+
+import { unstable_rethrow } from "next/navigation"
+
+import { authFetch, protectedMutation } from "@/lib/core/server"
 import type {
   ApplicationFormData,
   ApplicationRow,
@@ -12,12 +21,13 @@ export const getApplications = async (
 ): Promise<ApplicationRow[]> => {
   const suffix = query ? `?${query.replace(/^\?/, "")}` : ""
   try {
-    const res = await fetch(`${BASE_URL}/applications${suffix}`, {
-      cache: "no-store",
-    })
+    const res = await authFetch(`${BASE_URL}/applications${suffix}`)
     if (!res.ok) return []
     return res.json()
-  } catch {
+  } catch (error) {
+    // `authFetch` redirects to /unauthorized on 401/403 by throwing Next's
+    // redirect error — let that through instead of returning an empty list.
+    unstable_rethrow(error)
     return []
   }
 }
@@ -26,25 +36,18 @@ export const getApplications = async (
 export const getApplicationsCount = async (query = ""): Promise<number> => {
   const suffix = query ? `?${query.replace(/^\?/, "")}` : ""
   try {
-    const res = await fetch(`${BASE_URL}/applications/count${suffix}`, {
-      cache: "no-store",
-    })
+    const res = await authFetch(`${BASE_URL}/applications/count${suffix}`)
     if (!res.ok) return 0
     const data = await res.json()
     return typeof data?.count === "number" ? data.count : 0
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error)
     return 0
   }
 }
 
 export const createApplication = async (data: ApplicationFormData) => {
-  const res = await fetch(`${BASE_URL}/applications`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(data),
-  })
+  const res = await protectedMutation(`${BASE_URL}/applications`, "POST", data)
   return res.json()
 }
 
@@ -53,12 +56,10 @@ export const updateApplication = async (
   applicationId: string,
   updates: Partial<Pick<ApplicationRow, "archived" | "status">>
 ) => {
-  const res = await fetch(`${BASE_URL}/applications/${applicationId}`, {
-    method: "PATCH",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(updates),
-  })
+  const res = await protectedMutation(
+    `${BASE_URL}/applications/${encodeURIComponent(applicationId)}`,
+    "PATCH",
+    updates
+  )
   return res.json()
 }

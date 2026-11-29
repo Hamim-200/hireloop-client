@@ -9,7 +9,7 @@ import {
   formatDeadline,
   formatPosted,
 } from "@/lib/formatters"
-import { getJobs } from "@/lib/api/jobs"
+import { getMyJobs } from "@/lib/actions/jobs"
 import { requireRole } from "@/lib/dashboard"
 import { DeleteJobDialog } from "@/app/components/DeleteJobDialog"
 import { ViewJobDialog } from "@/app/components/ViewJobDialog"
@@ -40,11 +40,9 @@ const headingClass =
 const cellClass = "px-3 py-3.5"
 
 export default async function RecruiterJobsPage() {
-  const session = await requireRole("recruiter")
-  // The backend also returns unowned legacy jobs (pre-recruiter scoping).
-  const jobs: JobRow[] = await getJobs(
-    `recruiterId=${encodeURIComponent(session.user.id)}`
-  )
+  await requireRole("recruiter")
+  // Token-scoped on the server: only posts created by this recruiter.
+  const jobs: JobRow[] = await getMyJobs()
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8">

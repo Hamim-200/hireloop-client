@@ -4,6 +4,9 @@
 /** Applications a free seeker may submit before upgrading. */
 export const FREE_APPLICATION_LIMIT = 2
 
+/** Job posts a free recruiter may publish before upgrading. */
+export const FREE_JOB_LIMIT = 3
+
 export const PRO_PLAN = {
   name: "Hireloop Pro",
   description: "Unlimited job applications and priority visibility",

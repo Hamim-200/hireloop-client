@@ -13,10 +13,6 @@ import { verifyAndGrantPremium } from "@/lib/premium"
 import { getStripe } from "@/lib/stripe"
 import { RetryVerification } from "./_components/retry-verification"
 
-export const metadata = {
-  title: "Payment successful — HireLoop",
-}
-
 // Fixed en-US so SSR and client agree.
 const formatDate = (unixSeconds: number) =>
   new Date(unixSeconds * 1000).toLocaleDateString("en-US", {
@@ -139,6 +135,15 @@ export default async function CheckoutSuccessPage({
       ? requestedReturn
       : null
 
+  // Recruiters unlock job posts, seekers unlock applications.
+  const isRecruiter = appSession.user.role === "recruiter"
+  const dashboardHref = isRecruiter
+    ? "/dashboard/recruiter/jobs"
+    : "/dashboard/seeker/applications"
+  const dashboardLabel = isRecruiter
+    ? "Go to Manage Jobs"
+    : "Go to My Applications"
+
   return (
     <main className="relative mx-auto w-full max-w-xl px-4 py-12 sm:py-16">
       {/* Decorative brand glow behind the card */}
@@ -242,19 +247,23 @@ export default async function CheckoutSuccessPage({
         </div>
 
         <Link
-          href={returnTo ?? "/dashboard/seeker/applications"}
+          href={returnTo ?? dashboardHref}
           className="mt-8 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-black transition-colors hover:bg-white/90"
         >
-          {returnTo ? "Continue applying" : "Go to My Applications"}
+          {returnTo
+            ? isRecruiter
+              ? "Continue to Manage Jobs"
+              : "Continue applying"
+            : dashboardLabel}
           <ArrowRight aria-hidden className="size-4" />
         </Link>
 
         {returnTo ? (
           <Link
-            href="/dashboard/seeker/applications"
+            href={dashboardHref}
             className="mt-4 inline-flex text-sm text-white/50 transition-colors hover:text-white"
           >
-            Go to My Applications
+            {dashboardLabel}
           </Link>
         ) : null}
       </section>

@@ -13,16 +13,15 @@ export default function SignUpPage() {
   const handleSignUp = async (data: AuthFormData) => {
     setError(null)
 
-    const { data: signUpResponse, error: signUpError } =
-      await authClient.signUp.email({
-        name: data.name as string,
-        email: data.email,
-        password: data.password,
-        callbackURL: "/",
-        role: data.role, // "seeker" | "recruiter" | "admin"
-      })
-
-    console.log("signup response", signUpResponse, signUpError)
+    const { error: signUpError } = await authClient.signUp.email({
+      name: data.name as string,
+      email: data.email,
+      password: data.password,
+      image: data.image,
+      callbackURL: "/",
+      // Admin accounts are provisioned separately and rejected server-side.
+      role: data.role,
+    })
 
     if (signUpError) {
       // e.g. 422 "User already exists. Use another email."

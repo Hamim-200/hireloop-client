@@ -15,6 +15,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import type { auth } from "@/lib/auth"
+import { DashboardUserCard } from "@/app/components/DashboardUserCard"
 import { PlusCircle } from "lucide-react"
 import {
   Bookmark,
@@ -149,12 +150,6 @@ const menuItemsByRole: Record<Role, MenuItem[]> = {
   ],
 }
 
-const ROLE_LABELS: Record<Role, string> = {
-  seeker: "Job Seeker",
-  recruiter: "Recruiter",
-  admin: "Admin",
-}
-
 export function DashboardSidebar({ session }: { session: Session | null }) {
   // Session is resolved server-side in `app/dashboard/layout.tsx` and passed
   // down, so the correct role menu is rendered on the server — no client
@@ -203,31 +198,7 @@ export function DashboardSidebar({ session }: { session: Session | null }) {
       </SidebarContent>
       <SidebarFooter>
         {session?.user ? (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <div className="flex items-center gap-2 rounded-md p-2 text-sm">
-                <span
-                  aria-hidden
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#5C53FE]/15 text-xs font-semibold text-[#8B85FF]"
-                >
-                  {session.user.name?.charAt(0).toUpperCase() ?? "?"}
-                </span>
-                <div className="flex min-w-0 flex-col">
-                  <span className="truncate text-[#EDEDEF]">
-                    {session.user.name}
-                  </span>
-                  <span className="truncate text-xs text-white/40">
-                    {ROLE_LABELS[role]}
-                  </span>
-                  {session.user.premium ? (
-                    <span className="mt-1 inline-flex h-4 w-fit items-center rounded bg-[#5C53FE]/15 px-1.5 text-[10px] font-semibold tracking-wide text-[#A6A1FF] uppercase">
-                      Pro
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </SidebarMenuItem>
-          </SidebarMenu>
+          <DashboardUserCard user={session.user} variant="panel" />
         ) : null}
       </SidebarFooter>
     </Sidebar>
